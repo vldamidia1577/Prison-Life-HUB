@@ -1,0 +1,2363 @@
+-- ╔══════════════════════════════════════════════════════════════╗
+-- ║          PRISON LIFE MENU V7 — LocalScript                  ║
+-- ║   100% Local • Key System • Saves • Themes • ESP • PVP      ║
+-- ╚══════════════════════════════════════════════════════════════╝
+-- Colocar em: StarterPlayerScripts
+
+-- ════════════════════════════════════════════
+-- CONFIGURAÇÃO DA KEY (altere aqui)
+-- ════════════════════════════════════════════
+local VALID_KEY = "PRISONLIFEMENUHUB2026"
+
+-- ════════════════════════════════════════════
+-- SERVIÇOS
+-- ════════════════════════════════════════════
+local Players          = game:GetService("Players")
+local TweenService     = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService       = game:GetService("RunService")
+local Debris           = game:GetService("Debris")
+local Lighting         = game:GetService("Lighting")
+local HttpService      = game:GetService("HttpService")
+local Camera           = workspace.CurrentCamera
+local LocalPlayer      = Players.LocalPlayer
+
+-- ════════════════════════════════════════════
+-- UTILITÁRIOS
+-- ════════════════════════════════════════════
+local function Round(n) return math.floor(n + 0.5) end
+
+local function Corner(obj, radius)
+	local c = Instance.new("UICorner", obj)
+	c.CornerRadius = UDim.new(0, radius or 8)
+	return c
+end
+
+local function Stroke(obj, color, thickness)
+	for _, v in ipairs(obj:GetChildren()) do
+		if v:IsA("UIStroke") then v:Destroy() end
+	end
+	local s = Instance.new("UIStroke", obj)
+	s.Color     = color     or Color3.fromRGB(60, 60, 70)
+	s.Thickness = thickness or 1
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	return s
+end
+
+local function Tween(obj, time, props, style, dir)
+	local info = TweenInfo.new(
+		time or 0.2,
+		style or Enum.EasingStyle.Quart,
+		dir   or Enum.EasingDirection.Out
+	)
+	local t = TweenService:Create(obj, info, props)
+	t:Play()
+	return t
+end
+
+local function Sound(id, vol)
+	local s = Instance.new("Sound", workspace)
+	s.SoundId = "rbxassetid://" .. tostring(id)
+	s.Volume  = vol or 0.4
+	s:Play()
+	Debris:AddItem(s, 3)
+end
+
+local function Click()  Sound(6042053626, 0.4) end
+local function Notif()  Sound(4590662766, 0.3) end
+local function Error()  Sound(5289622403, 0.4) end
+local function Success() Sound(4612402101, 0.4) end
+
+-- ════════════════════════════════════════════
+-- SAVE SYSTEM (atributos no PlayerGui = persiste na sessão)
+-- ════════════════════════════════════════════
+local SaveRoot = LocalPlayer:WaitForChild("PlayerGui")
+
+local function SaveSet(key, value)
+	local ok, encoded = pcall(function()
+		return HttpService:JSONEncode(value)
+	end)
+	if ok then SaveRoot:SetAttribute("PLM7_" .. key, encoded) end
+end
+
+local function SaveGet(key, default)
+	local raw = SaveRoot:GetAttribute("PLM7_" .. key)
+	if raw then
+		local ok, decoded = pcall(function()
+			return HttpService:JSONDecode(raw)
+		end)
+		if ok then return decoded end
+	end
+	return default
+end
+
+-- ════════════════════════════════════════════
+-- TEMAS
+-- ════════════════════════════════════════════
+local Themes = {
+	["Roxo"] = {
+		Accent  = Color3.fromRGB(110, 55, 230),
+		Accent2 = Color3.fromRGB(80,  175, 255),
+		Text    = Color3.fromRGB(200, 175, 255),
+		BG      = Color3.fromRGB(8,   7,   16),
+		Side    = Color3.fromRGB(11,  9,   22),
+		Card    = Color3.fromRGB(14,  12,  26),
+		Border  = Color3.fromRGB(55,  34,  115),
+		Glow1   = Color3.fromRGB(80,  40,  180),
+		Glow2   = Color3.fromRGB(40,  120, 220),
+	},
+	["Vermelho"] = {
+		Accent  = Color3.fromRGB(210, 40,  55),
+		Accent2 = Color3.fromRGB(255, 120, 55),
+		Text    = Color3.fromRGB(255, 175, 180),
+		BG      = Color3.fromRGB(16,  5,   7),
+		Side    = Color3.fromRGB(20,  8,   10),
+		Card    = Color3.fromRGB(22,  10,  12),
+		Border  = Color3.fromRGB(100, 25,  35),
+		Glow1   = Color3.fromRGB(160, 30,  50),
+		Glow2   = Color3.fromRGB(220, 80,  40),
+	},
+	["Esmeralda"] = {
+		Accent  = Color3.fromRGB(30,  180, 110),
+		Accent2 = Color3.fromRGB(55,  230, 160),
+		Text    = Color3.fromRGB(140, 255, 200),
+		BG      = Color3.fromRGB(5,   14,  9),
+		Side    = Color3.fromRGB(7,   18,  12),
+		Card    = Color3.fromRGB(9,   21,  15),
+		Border  = Color3.fromRGB(20,  88,  52),
+		Glow1   = Color3.fromRGB(20,  140, 80),
+		Glow2   = Color3.fromRGB(40,  200, 120),
+	},
+	["Dourado"] = {
+		Accent  = Color3.fromRGB(210, 165, 30),
+		Accent2 = Color3.fromRGB(255, 210, 80),
+		Text    = Color3.fromRGB(255, 230, 160),
+		BG      = Color3.fromRGB(14,  11,  4),
+		Side    = Color3.fromRGB(18,  14,  6),
+		Card    = Color3.fromRGB(20,  15,  6),
+		Border  = Color3.fromRGB(100, 75,  10),
+		Glow1   = Color3.fromRGB(180, 130, 20),
+		Glow2   = Color3.fromRGB(240, 180, 50),
+	},
+	["Ciano"] = {
+		Accent  = Color3.fromRGB(30,  190, 220),
+		Accent2 = Color3.fromRGB(80,  240, 255),
+		Text    = Color3.fromRGB(160, 240, 255),
+		BG      = Color3.fromRGB(4,   12,  16),
+		Side    = Color3.fromRGB(6,   15,  20),
+		Card    = Color3.fromRGB(7,   17,  22),
+		Border  = Color3.fromRGB(16,  80,  100),
+		Glow1   = Color3.fromRGB(20,  150, 190),
+		Glow2   = Color3.fromRGB(40,  200, 230),
+	},
+}
+
+local CurThemeName = SaveGet("theme", "Roxo")
+local TH           = Themes[CurThemeName] or Themes["Roxo"]
+
+-- ════════════════════════════════════════════
+-- DADOS DE TELEPORTE / ARMAS
+-- ════════════════════════════════════════════
+local TpList = {
+	{"Base Polícia",     Vector3.new(832.54,  99.99,  2295.70)},
+	{"Sala de Armas",    Vector3.new(830.45,  99.98,  2244.83)},
+	{"Cafeteria",        Vector3.new(919.47,  99.99,  2282.88)},
+	{"Telhado Prisão",   Vector3.new(914.42, 139.64,  2278.41)},
+	{"Pátio",            Vector3.new(785.79,  98.00,  2460.09)},
+	{"Torre Pátio",      Vector3.new(822.61, 125.84,  2587.32)},
+	{"Torre Entrada",    Vector3.new(505.00, 122.04,  2423.31)},
+	{"Garagem Polícia",  Vector3.new(612.53,  98.20,  2503.27)},
+	{"Base Criminal",    Vector3.new(-920.13, 95.07,  2036.21)},
+}
+
+local ArmList = {
+	{"AK-47",              Vector3.new(-932.07,  94.37, 2039.06)},
+	{"Remington Criminal", Vector3.new(-938.28,  94.37, 2039.18)},
+	{"Sniper Criminal",    Vector3.new(-920.19,  94.93, 2036.54)},
+	{"FAL",                Vector3.new(-903.16,  94.30, 2047.53)},
+	{"M4A1",               Vector3.new( 847.44, 100.74, 2229.34)},
+	{"MP5",                Vector3.new( 812.78, 100.80, 2229.51)},
+	{"Remington Policial", Vector3.new( 820.16, 100.59, 2229.76)},
+	{"Sniper Policial",    Vector3.new( 835.51, 100.94, 2229.13)},
+}
+
+-- ════════════════════════════════════════════
+-- ESTADO GLOBAL
+-- ════════════════════════════════════════════
+local State = {
+	-- posição salva manualmente
+	LastPos      = nil,
+
+	-- hitbox
+	HitboxOn     = false,
+	HitboxSize   = 5,
+	HitboxAlpha  = 0.5,
+	HitboxData   = {},
+
+	-- pvp filtros
+	PvpPolice    = true,
+	PvpCrim      = true,
+	PvpPris      = true,
+	IgnoreDead   = true,
+	IgnoreFF     = true,
+
+	-- esp
+	EspOn        = false,
+	EspPolice    = true,
+	EspCrim      = true,
+	EspPris      = true,
+	EspBox       = true,
+	EspName      = true,
+	EspHp        = true,
+	EspDist      = false,
+	Highlights   = {},
+	Billboards   = {},
+
+	-- perf
+	AntiLag      = false,
+	AntiLagConn  = nil,
+	NoTex        = false,
+	OrigMat      = {},
+
+	-- visual
+	RainbowMode  = false,
+	RainbowTick  = 0,
+}
+
+-- keybinds
+local KB = {
+	Menu   = {Key = Enum.KeyCode.RightShift},
+	Hitbox = {Key = Enum.KeyCode.E},
+	Esp    = {Key = nil},
+}
+local KB_TP  = {}  ; for _, v in ipairs(TpList)  do KB_TP[v[1]]  = {Key = nil} end
+local KB_ARM = {}  ; for _, v in ipairs(ArmList) do KB_ARM[v[1]] = {Key = nil} end
+
+local KbListening = nil  -- {Tbl, Btn, Refresh}
+
+-- ════════════════════════════════════════════
+-- GUI ROOT
+-- ════════════════════════════════════════════
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name             = "PLMenuV7"
+ScreenGui.ResetOnSpawn     = false
+ScreenGui.ZIndexBehavior   = Enum.ZIndexBehavior.Sibling
+ScreenGui.IgnoreGuiInset   = true
+ScreenGui.DisplayOrder     = 200
+ScreenGui.Parent           = LocalPlayer:WaitForChild("PlayerGui")
+
+-- ════════════════════════════════════════════
+-- NOTIFICAÇÃO TOAST
+-- ════════════════════════════════════════════
+local ToastFrame = Instance.new("Frame", ScreenGui)
+ToastFrame.Name                 = "Toast"
+ToastFrame.Size                 = UDim2.fromOffset(240, 44)
+ToastFrame.AnchorPoint          = Vector2.new(0.5, 0)
+ToastFrame.Position             = UDim2.new(0.5, 0, 0, -60)
+ToastFrame.BackgroundColor3     = Color3.fromRGB(12, 10, 22)
+ToastFrame.BorderSizePixel      = 0
+ToastFrame.ZIndex               = 500
+ToastFrame.Visible              = false
+Corner(ToastFrame, 12)
+Stroke(ToastFrame, TH.Accent, 1.5)
+
+local ToastIcon = Instance.new("TextLabel", ToastFrame)
+ToastIcon.Size                  = UDim2.fromOffset(34, 44)
+ToastIcon.Position              = UDim2.fromOffset(6, 0)
+ToastIcon.BackgroundTransparency = 1
+ToastIcon.Font                  = Enum.Font.GothamBold
+ToastIcon.TextSize              = 18
+ToastIcon.ZIndex                = 501
+ToastIcon.Text                  = "✔"
+ToastIcon.TextColor3            = TH.Accent
+
+local ToastText = Instance.new("TextLabel", ToastFrame)
+ToastText.Size                  = UDim2.new(1, -44, 1, 0)
+ToastText.Position              = UDim2.fromOffset(40, 0)
+ToastText.BackgroundTransparency = 1
+ToastText.Font                  = Enum.Font.GothamBold
+ToastText.TextSize              = 13
+ToastText.ZIndex                = 501
+ToastText.TextXAlignment        = Enum.TextXAlignment.Left
+ToastText.TextColor3            = Color3.fromRGB(220, 210, 255)
+
+local ToastActive = false
+local function ShowToast(msg, icon, col)
+	ToastIcon.Text        = icon or "✔"
+	ToastIcon.TextColor3  = col  or TH.Accent
+	ToastText.Text        = msg
+	Stroke(ToastFrame, col or TH.Accent, 1.5)
+	ToastFrame.Visible    = true
+	ToastFrame.Position   = UDim2.new(0.5, 0, 0, -60)
+	Tween(ToastFrame, 0.38, {Position = UDim2.new(0.5, 0, 0, 16)}, Enum.EasingStyle.Back)
+	ToastActive = true
+	Notif()
+	task.delay(2.4, function()
+		if not ToastActive then return end
+		Tween(ToastFrame, 0.28, {Position = UDim2.new(0.5, 0, 0, -60)})
+		task.delay(0.3, function() ToastFrame.Visible = false; ToastActive = false end)
+	end)
+end
+
+-- ════════════════════════════════════════════════════════════════
+-- TELA DE KEY
+-- ════════════════════════════════════════════════════════════════
+local KeyUnlocked = false
+
+local KeyBG = Instance.new("Frame", ScreenGui)
+KeyBG.Name             = "KeyScreen"
+KeyBG.Size             = UDim2.fromScale(1, 1)
+KeyBG.BackgroundColor3 = Color3.fromRGB(4, 3, 10)
+KeyBG.BorderSizePixel  = 0
+KeyBG.ZIndex           = 100
+
+-- Grade decorativa
+for i = 1, 14 do
+	local l = Instance.new("Frame", KeyBG)
+	l.Size               = UDim2.new(1, 0, 0, 1)
+	l.Position           = UDim2.fromScale(0, i / 15)
+	l.BackgroundColor3   = TH.Accent
+	l.BackgroundTransparency = 0.78
+	l.BorderSizePixel    = 0
+	l.ZIndex             = 101
+end
+for i = 1, 10 do
+	local l = Instance.new("Frame", KeyBG)
+	l.Size               = UDim2.new(0, 1, 1, 0)
+	l.Position           = UDim2.fromScale(i / 11, 0)
+	l.BackgroundColor3   = TH.Accent
+	l.BackgroundTransparency = 0.78
+	l.BorderSizePixel    = 0
+	l.ZIndex             = 101
+end
+
+-- Partículas da key screen
+local KeyParticles = {}
+for i = 1, 35 do
+	local p = Instance.new("Frame", KeyBG)
+	p.ZIndex             = 101
+	local sz             = math.random(2, 5)
+	p.Size               = UDim2.fromOffset(sz, sz)
+	p.Position           = UDim2.fromScale(math.random(), math.random())
+	p.BackgroundColor3   = Color3.fromRGB(math.random(100,255), math.random(50,150), 255)
+	p.BackgroundTransparency = math.random() * 0.5
+	p.BorderSizePixel    = 0
+	p.Active             = false
+	Corner(p, sz)
+	table.insert(KeyParticles, {
+		f     = p,
+		speed = math.random() * 0.35 + 0.04,
+		off   = math.random() * math.pi * 2,
+	})
+end
+local kpTick = 0
+local kpConn = RunService.RenderStepped:Connect(function(dt)
+	if not KeyBG or not KeyBG.Parent then return end
+	kpTick = kpTick + dt
+	for _, pt in ipairs(KeyParticles) do
+		local y = (kpTick * pt.speed + pt.off) % 1.08
+		pt.f.Position = UDim2.new(pt.f.Position.X.Scale, 0, 1 - y, 0)
+		pt.f.BackgroundTransparency = 1 - (math.sin(kpTick * 1.8 + pt.off) * 0.3 + 0.65)
+	end
+end)
+
+-- Card da key
+local KeyCard = Instance.new("Frame", KeyBG)
+KeyCard.Name             = "Card"
+KeyCard.Size             = UDim2.fromOffset(420, 290)
+KeyCard.AnchorPoint      = Vector2.new(0.5, 0.5)
+KeyCard.Position         = UDim2.fromScale(0.5, 0.5)
+KeyCard.BackgroundColor3 = Color3.fromRGB(10, 8, 20)
+KeyCard.BorderSizePixel  = 0
+KeyCard.ZIndex           = 102
+Corner(KeyCard, 20)
+Stroke(KeyCard, TH.Accent, 2)
+
+-- Barra de cor no topo do card
+local KeyBar = Instance.new("Frame", KeyCard)
+KeyBar.Size             = UDim2.new(1, 0, 0, 4)
+KeyBar.BackgroundColor3 = Color3.new(1, 1, 1)
+KeyBar.BorderSizePixel  = 0
+KeyBar.ZIndex           = 103
+Corner(KeyBar, 4)
+local KeyBarGrad = Instance.new("UIGradient", KeyBar)
+KeyBarGrad.Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0,   TH.BG),
+	ColorSequenceKeypoint.new(0.3, TH.Accent),
+	ColorSequenceKeypoint.new(0.7, TH.Accent2),
+	ColorSequenceKeypoint.new(1,   TH.BG),
+}
+local kbgOff = 0
+local kbgConn = RunService.RenderStepped:Connect(function(dt)
+	if not KeyCard or not KeyCard.Parent then return end
+	kbgOff = (kbgOff + dt * 0.5) % 1
+	KeyBarGrad.Offset = Vector2.new(kbgOff, 0)
+end)
+
+-- Ícone de cadeado
+local LockLabel = Instance.new("TextLabel", KeyCard)
+LockLabel.Size               = UDim2.fromOffset(60, 60)
+LockLabel.Position           = UDim2.new(0.5, -30, 0, 18)
+LockLabel.BackgroundColor3   = TH.Side
+LockLabel.BorderSizePixel    = 0
+LockLabel.Font               = Enum.Font.GothamBold
+LockLabel.TextSize           = 30
+LockLabel.TextColor3         = TH.Accent
+LockLabel.Text               = "🔒"
+LockLabel.ZIndex             = 103
+Corner(LockLabel, 16)
+Stroke(LockLabel, TH.Border, 1)
+
+-- Título
+local KeyTitle = Instance.new("TextLabel", KeyCard)
+KeyTitle.Size               = UDim2.new(1, 0, 0, 28)
+KeyTitle.Position           = UDim2.fromOffset(0, 90)
+KeyTitle.BackgroundTransparency = 1
+KeyTitle.Font               = Enum.Font.GothamBlack
+KeyTitle.TextSize           = 22
+KeyTitle.TextColor3         = Color3.new(1, 1, 1)
+KeyTitle.Text               = "PRISON LIFE MENU"
+KeyTitle.ZIndex             = 103
+local KeyTitleGrad = Instance.new("UIGradient", KeyTitle)
+KeyTitleGrad.Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0,   TH.Text),
+	ColorSequenceKeypoint.new(0.5, Color3.new(1,1,1)),
+	ColorSequenceKeypoint.new(1,   TH.Text),
+}
+local ktgOff = 0
+local ktgConn = RunService.RenderStepped:Connect(function(dt)
+	if not KeyTitle or not KeyTitle.Parent then return end
+	ktgOff = (ktgOff + dt * 0.6) % 1
+	KeyTitleGrad.Offset = Vector2.new(ktgOff * 2 - 1, 0)
+end)
+
+local KeySub = Instance.new("TextLabel", KeyCard)
+KeySub.Size               = UDim2.new(1, 0, 0, 18)
+KeySub.Position           = UDim2.fromOffset(0, 120)
+KeySub.BackgroundTransparency = 1
+KeySub.Font               = Enum.Font.Gotham
+KeySub.TextSize           = 12
+KeySub.TextColor3         = Color3.fromRGB(100, 90, 145)
+KeySub.Text               = "Digite a key para acessar o menu"
+KeySub.ZIndex             = 103
+
+-- Input box
+local KeyInput = Instance.new("TextBox", KeyCard)
+KeyInput.Size               = UDim2.new(0.78, 0, 0, 38)
+KeyInput.Position           = UDim2.new(0.11, 0, 0, 150)
+KeyInput.BackgroundColor3   = TH.Side
+KeyInput.BorderSizePixel    = 0
+KeyInput.Font               = Enum.Font.GothamBold
+KeyInput.TextSize           = 15
+KeyInput.TextColor3         = Color3.new(1, 1, 1)
+KeyInput.PlaceholderText    = "Cole ou digite a key..."
+KeyInput.PlaceholderColor3  = Color3.fromRGB(70, 60, 105)
+KeyInput.Text               = ""
+KeyInput.ClearTextOnFocus   = false
+KeyInput.TextXAlignment     = Enum.TextXAlignment.Center
+KeyInput.ZIndex             = 103
+Corner(KeyInput, 10)
+Stroke(KeyInput, TH.Border, 1.5)
+
+KeyInput.Focused:Connect(function()
+	Stroke(KeyInput, TH.Accent, 2)
+end)
+KeyInput.FocusLost:Connect(function()
+	Stroke(KeyInput, TH.Border, 1.5)
+end)
+
+-- Botão confirmar
+local KeyConfirm = Instance.new("TextButton", KeyCard)
+KeyConfirm.Size               = UDim2.new(0.78, 0, 0, 38)
+KeyConfirm.Position           = UDim2.new(0.11, 0, 0, 198)
+KeyConfirm.BackgroundColor3   = TH.Accent
+KeyConfirm.BorderSizePixel    = 0
+KeyConfirm.Font               = Enum.Font.GothamBold
+KeyConfirm.TextSize           = 15
+KeyConfirm.TextColor3         = Color3.new(1, 1, 1)
+KeyConfirm.Text               = "CONFIRMAR"
+KeyConfirm.AutoButtonColor    = false
+KeyConfirm.ZIndex             = 103
+Corner(KeyConfirm, 10)
+Stroke(KeyConfirm, TH.Accent2, 1.5)
+Instance.new("UIGradient", KeyConfirm).Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0, TH.Accent),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(
+		math.clamp(Round(TH.Accent.R*255*0.75), 0, 255),
+		math.clamp(Round(TH.Accent.G*255*0.75), 0, 255),
+		math.clamp(Round(TH.Accent.B*255*0.75), 0, 255)
+	)),
+}
+Instance.new("UIGradient", KeyConfirm).Rotation = 90
+
+-- Mensagem de erro/status
+local KeyStatus = Instance.new("TextLabel", KeyCard)
+KeyStatus.Size               = UDim2.new(1, 0, 0, 16)
+KeyStatus.Position           = UDim2.new(0, 0, 1, -22)
+KeyStatus.BackgroundTransparency = 1
+KeyStatus.Font               = Enum.Font.GothamBold
+KeyStatus.TextSize           = 11
+KeyStatus.TextColor3         = Color3.fromRGB(240, 80, 80)
+KeyStatus.Text               = ""
+KeyStatus.ZIndex             = 103
+
+KeyConfirm.MouseEnter:Connect(function()
+	Tween(KeyConfirm, 0.12, {BackgroundColor3 = TH.Accent2})
+end)
+KeyConfirm.MouseLeave:Connect(function()
+	Tween(KeyConfirm, 0.12, {BackgroundColor3 = TH.Accent})
+end)
+
+-- Função para abrir menu principal (definida mais abaixo, referência antecipada)
+local MenuFrame  -- declarado aqui, preenchido depois
+local MenuOpen   = false
+
+local function OpenMainMenu()
+	-- Destrói a key screen
+	kpConn:Disconnect()
+	kbgConn:Disconnect()
+	ktgConn:Disconnect()
+	Tween(KeyBG, 0.35, {BackgroundTransparency = 1})
+	for _, v in ipairs(KeyBG:GetDescendants()) do
+		if v:IsA("GuiObject") then
+			pcall(function()
+				Tween(v, 0.25, {BackgroundTransparency = 1})
+				if v:IsA("TextLabel") or v:IsA("TextButton") or v:IsA("TextBox") then
+					Tween(v, 0.25, {TextTransparency = 1})
+				end
+			end)
+		end
+	end
+	task.delay(0.38, function()
+		pcall(function() KeyBG:Destroy() end)
+		if MenuFrame then
+			MenuFrame.Visible = true
+			MenuOpen          = true
+			MenuFrame.Size    = UDim2.fromOffset(0, 0)
+			Tween(MenuFrame, 0.38, {Size = UDim2.fromOffset(980, 520)}, Enum.EasingStyle.Back)
+		end
+	end)
+end
+
+-- Lógica de verificação da key
+local function CheckKey()
+	local typed = KeyInput.Text
+	if typed == VALID_KEY then
+		KeyUnlocked          = true
+		LockLabel.Text        = "🔓"
+		KeyStatus.Text        = "✔ Acesso liberado!"
+		KeyStatus.TextColor3  = Color3.fromRGB(80, 230, 130)
+		Tween(KeyConfirm, 0.15, {BackgroundColor3 = Color3.fromRGB(28, 140, 65)})
+		Success()
+		task.delay(0.6, OpenMainMenu)
+	else
+		KeyStatus.Text       = "✖ Key incorreta. Tente novamente."
+		KeyStatus.TextColor3 = Color3.fromRGB(240, 80, 80)
+		Tween(KeyInput,   0.08, {BackgroundColor3 = Color3.fromRGB(50, 10, 10)})
+		task.delay(0.18, function()
+			Tween(KeyInput, 0.12, {BackgroundColor3 = TH.Side})
+		end)
+		Error()
+	end
+end
+
+KeyConfirm.MouseButton1Click:Connect(function()
+	Click(); CheckKey()
+end)
+KeyInput.FocusLost:Connect(function(enter)
+	if enter then Click(); CheckKey() end
+end)
+
+-- ════════════════════════════════════════════════════════════════
+-- MENU PRINCIPAL
+-- ════════════════════════════════════════════════════════════════
+local MW, MH = 980, 520
+local SBW    = 182
+
+MenuFrame = Instance.new("Frame", ScreenGui)
+MenuFrame.Name             = "Menu"
+MenuFrame.Size             = UDim2.fromOffset(MW, MH)
+MenuFrame.AnchorPoint      = Vector2.new(0.5, 0.5)
+MenuFrame.Position         = UDim2.fromScale(0.5, 0.5)
+MenuFrame.BackgroundColor3 = TH.BG
+MenuFrame.BorderSizePixel  = 0
+MenuFrame.Visible          = false
+MenuFrame.ZIndex           = 10
+Corner(MenuFrame, 20)
+Stroke(MenuFrame, TH.Border, 2)
+
+-- Glows de fundo (decorativos, não bloqueiam input)
+local G1 = Instance.new("Frame", MenuFrame)
+G1.ZIndex             = 1
+G1.Size               = UDim2.fromOffset(300, 300)
+G1.Position           = UDim2.fromOffset(-80, -80)
+G1.BackgroundColor3   = TH.Glow1
+G1.BackgroundTransparency = 0.88
+G1.BorderSizePixel    = 0
+G1.Active             = false
+Corner(G1, 150)
+
+local G2 = Instance.new("Frame", MenuFrame)
+G2.ZIndex             = 1
+G2.Size               = UDim2.fromOffset(200, 200)
+G2.Position           = UDim2.new(1, -80, 1, -80)
+G2.BackgroundColor3   = TH.Glow2
+G2.BackgroundTransparency = 0.88
+G2.BorderSizePixel    = 0
+G2.Active             = false
+Corner(G2, 100)
+
+-- Pulso dos glows
+local glowT = 0
+RunService.RenderStepped:Connect(function(dt)
+	if not MenuFrame.Visible then return end
+	glowT = glowT + dt * 1.1
+	local a = 0.87 + math.sin(glowT) * 0.04
+	G1.BackgroundTransparency = a
+	G2.BackgroundTransparency = a + 0.02
+end)
+
+-- ────────────────────────────────────────────
+-- SIDEBAR
+-- ────────────────────────────────────────────
+local Sidebar = Instance.new("Frame", MenuFrame)
+Sidebar.Name             = "Sidebar"
+Sidebar.ZIndex           = 2
+Sidebar.Size             = UDim2.fromOffset(SBW, MH)
+Sidebar.BackgroundColor3 = TH.Side
+Sidebar.BorderSizePixel  = 0
+Corner(Sidebar, 20)
+Stroke(Sidebar, TH.Border, 1)
+
+-- Fix para borda direita arredondada aparecer cortada
+local SidebarFix = Instance.new("Frame", Sidebar)
+SidebarFix.Size             = UDim2.new(0.5, 0, 1, 0)
+SidebarFix.Position         = UDim2.fromScale(0.5, 0)
+SidebarFix.BackgroundColor3 = TH.Side
+SidebarFix.BorderSizePixel  = 0
+SidebarFix.ZIndex           = 2
+
+-- Divisor vertical
+local VDiv = Instance.new("Frame", MenuFrame)
+VDiv.ZIndex           = 3
+VDiv.Position         = UDim2.fromOffset(SBW, 0)
+VDiv.Size             = UDim2.fromOffset(1, MH)
+VDiv.BackgroundColor3 = Color3.new(1, 1, 1)
+VDiv.BorderSizePixel  = 0
+VDiv.Active           = false
+local VDivG = Instance.new("UIGradient", VDiv)
+VDivG.Rotation = 90
+VDivG.Color = ColorSequence.new{
+	ColorSequenceKeypoint.new(0,   TH.BG),
+	ColorSequenceKeypoint.new(0.3, TH.Accent),
+	ColorSequenceKeypoint.new(0.7, TH.Accent),
+	ColorSequenceKeypoint.new(1,   TH.BG),
+}
+
+-- Logo
+local LogoFrame = Instance.new("Frame", Sidebar)
+LogoFrame.ZIndex           = 3
+LogoFrame.Size             = UDim2.new(1, -16, 0, 70)
+LogoFrame.Position         = UDim2.fromOffset(8, 10)
+LogoFrame.BackgroundColor3 = Color3.fromRGB(16, 12, 34)
+LogoFrame.BorderSizePixel  = 0
+Corner(LogoFrame, 14)
+Stroke(LogoFrame, TH.Accent, 1.5)
+
+local LogoTxt = Instance.new("TextLabel", LogoFrame)
+LogoTxt.ZIndex             = 4
+LogoTxt.Size               = UDim2.fromScale(1, 1)
+LogoTxt.BackgroundTransparency = 1
+LogoTxt.Font               = Enum.Font.GothamBlack
+LogoTxt.TextSize           = 36
+LogoTxt.TextColor3         = TH.Text
+LogoTxt.Text               = "PL"
+
+local LogoSub = Instance.new("TextLabel", LogoFrame)
+LogoSub.ZIndex             = 4
+LogoSub.Size               = UDim2.new(1, 0, 0, 14)
+LogoSub.Position           = UDim2.new(0, 0, 1, -18)
+LogoSub.BackgroundTransparency = 1
+LogoSub.Font               = Enum.Font.GothamBold
+LogoSub.TextSize           = 9
+LogoSub.TextColor3         = TH.Border
+LogoSub.Text               = "PRISON LIFE MENU v7"
+
+-- Status do player
+local PlayerCard = Instance.new("Frame", Sidebar)
+PlayerCard.ZIndex           = 3
+PlayerCard.Size             = UDim2.new(1, -16, 0, 32)
+PlayerCard.Position         = UDim2.fromOffset(8, 88)
+PlayerCard.BackgroundColor3 = Color3.fromRGB(10, 8, 20)
+PlayerCard.BorderSizePixel  = 0
+Corner(PlayerCard, 9)
+Stroke(PlayerCard, TH.Border, 1)
+
+local PDot = Instance.new("Frame", PlayerCard)
+PDot.ZIndex           = 4
+PDot.Size             = UDim2.fromOffset(8, 8)
+PDot.Position         = UDim2.fromOffset(9, 12)
+PDot.BackgroundColor3 = Color3.fromRGB(60, 235, 110)
+PDot.BorderSizePixel  = 0
+Corner(PDot, 4)
+
+local PLbl = Instance.new("TextLabel", PlayerCard)
+PLbl.ZIndex           = 4
+PLbl.Size             = UDim2.new(1, -24, 1, 0)
+PLbl.Position         = UDim2.fromOffset(22, 0)
+PLbl.BackgroundTransparency = 1
+PLbl.Font             = Enum.Font.GothamBold
+PLbl.TextSize         = 11
+PLbl.TextColor3       = Color3.fromRGB(155, 145, 195)
+PLbl.TextXAlignment   = Enum.TextXAlignment.Left
+PLbl.Text             = LocalPlayer.Name
+PLbl.TextTruncate     = Enum.TextTruncate.AtEnd
+
+local dotT = 0
+RunService.RenderStepped:Connect(function(dt)
+	dotT = dotT + dt * 3
+	PDot.BackgroundTransparency = math.abs(math.sin(dotT)) * 0.35
+end)
+
+-- ────────────────────────────────────────────
+-- TABS
+-- ────────────────────────────────────────────
+local TabDefs = {
+	{Key="tp",    Icon="⬡", Label="TELEPORT"},
+	{Key="armas", Icon="⚔", Label="ARMAS"},
+	{Key="pvp",   Icon="⚡", Label="PVP"},
+	{Key="esp",   Icon="👁", Label="ESP"},
+	{Key="cfg",   Icon="⚙", Label="CONFIG"},
+	{Key="kb",    Icon="⌨", Label="KEYBINDS"},
+	{Key="saves", Icon="💾", Label="SAVES"},
+}
+
+local TabColors = {
+	tp    = {Accent=Color3.fromRGB(110,60,232),  Text=Color3.fromRGB(200,172,255), BG=Color3.fromRGB(20,14,38)},
+	armas = {Accent=Color3.fromRGB(215,122,42),  Text=Color3.fromRGB(255,196,122), BG=Color3.fromRGB(28,16,8)},
+	pvp   = {Accent=Color3.fromRGB(220,50,50),   Text=Color3.fromRGB(255,132,132), BG=Color3.fromRGB(28,10,10)},
+	esp   = {Accent=Color3.fromRGB(48,205,180),  Text=Color3.fromRGB(102,242,222), BG=Color3.fromRGB(7,24,22)},
+	cfg   = {Accent=Color3.fromRGB(55,162,222),  Text=Color3.fromRGB(132,212,255), BG=Color3.fromRGB(8,20,30)},
+	kb    = {Accent=Color3.fromRGB(235,180,42),  Text=Color3.fromRGB(255,235,132), BG=Color3.fromRGB(26,22,8)},
+	saves = {Accent=Color3.fromRGB(100,215,90),  Text=Color3.fromRGB(180,255,155), BG=Color3.fromRGB(10,24,8)},
+}
+
+local TabContainer = Instance.new("Frame", Sidebar)
+TabContainer.ZIndex           = 3
+TabContainer.Position         = UDim2.fromOffset(8, 128)
+TabContainer.Size             = UDim2.new(1, -16, 0, 380)
+TabContainer.BackgroundTransparency = 1
+local TabLL = Instance.new("UIListLayout", TabContainer)
+TabLL.Padding              = UDim.new(0, 5)
+TabLL.HorizontalAlignment  = Enum.HorizontalAlignment.Center
+
+local TabBtns = {}
+for _, def in ipairs(TabDefs) do
+	local btn = Instance.new("TextButton", TabContainer)
+	btn.ZIndex           = 4
+	btn.Size             = UDim2.new(1, 0, 0, 42)
+	btn.BackgroundColor3 = Color3.fromRGB(14, 11, 26)
+	btn.BorderSizePixel  = 0
+	btn.Text             = ""
+	btn.AutoButtonColor  = false
+	Corner(btn, 11)
+
+	local ico = Instance.new("TextLabel", btn)
+	ico.ZIndex           = 5
+	ico.Size             = UDim2.new(0, 26, 1, 0)
+	ico.Position         = UDim2.fromOffset(9, 0)
+	ico.BackgroundTransparency = 1
+	ico.Font             = Enum.Font.GothamBold
+	ico.TextSize         = 16
+	ico.TextColor3       = Color3.fromRGB(65, 50, 115)
+	ico.Text             = def.Icon
+
+	local lbl = Instance.new("TextLabel", btn)
+	lbl.ZIndex           = 5
+	lbl.Size             = UDim2.new(1, -38, 0, 14)
+	lbl.Position         = UDim2.fromOffset(36, 14)
+	lbl.BackgroundTransparency = 1
+	lbl.Font             = Enum.Font.GothamBold
+	lbl.TextSize         = 11
+	lbl.TextColor3       = Color3.fromRGB(72, 55, 120)
+	lbl.TextXAlignment   = Enum.TextXAlignment.Left
+	lbl.Text             = def.Label
+
+	local acc = Instance.new("Frame", btn)
+	acc.ZIndex           = 5
+	acc.Size             = UDim2.fromOffset(3, 24)
+	acc.Position         = UDim2.new(1, -5, 0.5, -12)
+	acc.BackgroundColor3 = TabColors[def.Key].Accent
+	acc.BorderSizePixel  = 0
+	acc.Visible          = false
+	acc.Active           = false
+	Corner(acc, 2)
+
+	TabBtns[def.Key] = {Btn=btn, Ico=ico, Lbl=lbl, Acc=acc}
+end
+
+-- Botão fechar
+local CloseBtn = Instance.new("TextButton", Sidebar)
+CloseBtn.ZIndex           = 4
+CloseBtn.Size             = UDim2.new(1, -16, 0, 38)
+CloseBtn.Position         = UDim2.new(0, 8, 1, -48)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(48, 10, 10)
+CloseBtn.BorderSizePixel  = 0
+CloseBtn.Font             = Enum.Font.GothamBold
+CloseBtn.TextSize         = 11
+CloseBtn.TextColor3       = Color3.fromRGB(255, 85, 85)
+CloseBtn.Text             = "✕  FECHAR MENU"
+CloseBtn.AutoButtonColor  = false
+Corner(CloseBtn, 10)
+Stroke(CloseBtn, Color3.fromRGB(115, 25, 25), 1)
+
+CloseBtn.MouseEnter:Connect(function()
+	Tween(CloseBtn, 0.12, {BackgroundColor3 = Color3.fromRGB(140, 18, 18)})
+end)
+CloseBtn.MouseLeave:Connect(function()
+	Tween(CloseBtn, 0.12, {BackgroundColor3 = Color3.fromRGB(48, 10, 10)})
+end)
+
+-- ────────────────────────────────────────────
+-- ÁREA DE CONTEÚDO
+-- ────────────────────────────────────────────
+local ContentArea = Instance.new("Frame", MenuFrame)
+ContentArea.ZIndex             = 2
+ContentArea.Position           = UDim2.fromOffset(SBW + 2, 0)
+ContentArea.Size               = UDim2.new(1, -(SBW + 2), 1, 0)
+ContentArea.BackgroundTransparency = 1
+
+-- Topbar
+local Topbar = Instance.new("Frame", ContentArea)
+Topbar.ZIndex           = 3
+Topbar.Size             = UDim2.new(1, 0, 0, 48)
+Topbar.BackgroundTransparency = 1
+
+local PageTitle = Instance.new("TextLabel", Topbar)
+PageTitle.ZIndex         = 4
+PageTitle.Size           = UDim2.new(1, -80, 1, 0)
+PageTitle.Position       = UDim2.fromOffset(14, 0)
+PageTitle.BackgroundTransparency = 1
+PageTitle.Font           = Enum.Font.GothamBold
+PageTitle.TextSize       = 18
+PageTitle.TextColor3     = TH.Text
+PageTitle.TextXAlignment = Enum.TextXAlignment.Left
+
+local TabIndicator = Instance.new("Frame", Topbar)
+TabIndicator.ZIndex           = 4
+TabIndicator.Size             = UDim2.fromOffset(3, 20)
+TabIndicator.Position         = UDim2.fromOffset(6, 14)
+TabIndicator.BackgroundColor3 = TH.Accent
+TabIndicator.BorderSizePixel  = 0
+TabIndicator.Active           = false
+Corner(TabIndicator, 2)
+
+-- Botão minimizar
+local MinBtn = Instance.new("TextButton", Topbar)
+MinBtn.ZIndex           = 5
+MinBtn.Size             = UDim2.fromOffset(32, 32)
+MinBtn.Position         = UDim2.new(1, -8, 0.5, -16)
+MinBtn.Text             = "—"
+MinBtn.Font             = Enum.Font.GothamBold
+MinBtn.TextSize         = 14
+MinBtn.TextColor3       = TH.Text
+MinBtn.BackgroundColor3 = Color3.fromRGB(22, 18, 42)
+MinBtn.BorderSizePixel  = 0
+MinBtn.AutoButtonColor  = false
+Corner(MinBtn, 9)
+Stroke(MinBtn, TH.Border, 1)
+MinBtn.MouseEnter:Connect(function() Tween(MinBtn, 0.1, {BackgroundColor3 = Color3.fromRGB(42, 34, 80)}) end)
+MinBtn.MouseLeave:Connect(function() Tween(MinBtn, 0.1, {BackgroundColor3 = Color3.fromRGB(22, 18, 42)}) end)
+
+-- Linha divisória
+local TopLine = Instance.new("Frame", ContentArea)
+TopLine.ZIndex           = 3
+TopLine.Size             = UDim2.new(1, 0, 0, 1)
+TopLine.Position         = UDim2.fromOffset(0, 48)
+TopLine.BackgroundColor3 = TH.Border
+TopLine.BorderSizePixel  = 0
+TopLine.Active           = false
+
+-- Page holder
+local PageHolder = Instance.new("Frame", ContentArea)
+PageHolder.ZIndex           = 3
+PageHolder.Position         = UDim2.fromOffset(0, 52)
+PageHolder.Size             = UDim2.new(1, -4, 1, -58)
+PageHolder.BackgroundTransparency = 1
+PageHolder.ClipsDescendants = true
+
+-- ────────────────────────────────────────────
+-- DRAG DO MENU
+-- ────────────────────────────────────────────
+do
+	local drag, sm, sp
+	Topbar.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 then
+			drag = true; sm = i.Position; sp = MenuFrame.Position
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(i)
+		if drag and i.UserInputType == Enum.UserInputType.MouseMovement then
+			local d = i.Position - sm
+			MenuFrame.Position = UDim2.new(sp.X.Scale, sp.X.Offset+d.X, sp.Y.Scale, sp.Y.Offset+d.Y)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 then drag = false end
+	end)
+end
+
+-- ────────────────────────────────────────────
+-- BOTÃO FLUTUANTE
+-- ────────────────────────────────────────────
+local FloatBtn = Instance.new("TextButton", ScreenGui)
+FloatBtn.Name             = "FloatBtn"
+FloatBtn.Size             = UDim2.fromOffset(72, 72)
+FloatBtn.Position         = UDim2.fromOffset(24, 24)
+FloatBtn.BackgroundColor3 = TH.Accent
+FloatBtn.BorderSizePixel  = 0
+FloatBtn.Font             = Enum.Font.GothamBlack
+FloatBtn.TextSize         = 12
+FloatBtn.TextColor3       = Color3.new(1, 1, 1)
+FloatBtn.Text             = "MENU"
+FloatBtn.AutoButtonColor  = false
+FloatBtn.Visible          = false
+FloatBtn.ZIndex           = 50
+Corner(FloatBtn, 36)
+Stroke(FloatBtn, TH.Accent2, 2.5)
+
+local HaloA = Instance.new("Frame", ScreenGui)
+HaloA.ZIndex                = 49
+HaloA.Size                  = UDim2.fromOffset(72, 72)
+HaloA.AnchorPoint           = Vector2.new(0.5, 0.5)
+HaloA.BackgroundColor3      = TH.Accent
+HaloA.BackgroundTransparency = 0.68
+HaloA.BorderSizePixel       = 0
+HaloA.Visible               = false
+HaloA.Active                = false
+Corner(HaloA, 36)
+
+local HaloB = Instance.new("Frame", ScreenGui)
+HaloB.ZIndex                = 48
+HaloB.Size                  = UDim2.fromOffset(72, 72)
+HaloB.AnchorPoint           = Vector2.new(0.5, 0.5)
+HaloB.BackgroundColor3      = TH.Accent2
+HaloB.BackgroundTransparency = 0.82
+HaloB.BorderSizePixel       = 0
+HaloB.Visible               = false
+HaloB.Active                = false
+Corner(HaloB, 36)
+
+local haloT = 0
+RunService.RenderStepped:Connect(function(dt)
+	if not FloatBtn.Visible then
+		HaloA.Visible = false; HaloB.Visible = false; return
+	end
+	HaloA.Visible = true; HaloB.Visible = true
+	haloT = haloT + dt * 2.5
+	local p  = FloatBtn.Position
+	local cx = p.X.Offset + 36
+	local cy = p.Y.Offset + 36
+	local s1 = 1 + math.sin(haloT) * 0.13
+	local s2 = 1 + math.sin(haloT + 1.2) * 0.18
+	HaloA.Size     = UDim2.fromOffset(72*s1, 72*s1)
+	HaloA.Position = UDim2.fromOffset(cx, cy)
+	HaloA.BackgroundTransparency = 0.52 + math.sin(haloT) * 0.18
+	HaloB.Size     = UDim2.fromOffset(72*s2, 72*s2)
+	HaloB.Position = UDim2.fromOffset(cx, cy)
+	HaloB.BackgroundTransparency = 0.75 + math.sin(haloT+1) * 0.15
+end)
+
+-- Drag do FloatBtn
+do
+	local fd, fsm, fsp, fMov
+	FloatBtn.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 then
+			fd = true; fsm = i.Position; fsp = FloatBtn.Position; fMov = false
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(i)
+		if fd and i.UserInputType == Enum.UserInputType.MouseMovement then
+			local d = i.Position - fsm
+			if math.abs(d.X)>4 or math.abs(d.Y)>4 then fMov = true end
+			FloatBtn.Position = UDim2.new(fsp.X.Scale, fsp.X.Offset+d.X, fsp.Y.Scale, fsp.Y.Offset+d.Y)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 and fd then
+			fd = false
+			if not fMov then
+				Click()
+				FloatBtn.Visible = false
+				MenuFrame.Visible = true
+				MenuOpen = true
+				MenuFrame.Size = UDim2.fromOffset(MW, 0)
+				Tween(MenuFrame, 0.34, {Size = UDim2.fromOffset(MW, MH)}, Enum.EasingStyle.Back)
+			end
+			fMov = false
+		end
+	end)
+end
+
+-- Minimizar / abrir menu
+local function MinimizeMenu()
+	if not MenuOpen then return end
+	MenuOpen = false
+	Tween(MenuFrame, 0.24, {Size = UDim2.fromOffset(MW, 0), BackgroundTransparency = 1})
+	task.delay(0.22, function()
+		MenuFrame.Visible = false
+		MenuFrame.BackgroundTransparency = 0
+		FloatBtn.Visible = true
+	end)
+end
+
+local function OpenMenu()
+	if MenuOpen then return end
+	MenuOpen = true
+	FloatBtn.Visible = false
+	MenuFrame.Visible = true
+	MenuFrame.BackgroundTransparency = 0
+	MenuFrame.Size = UDim2.fromOffset(MW, 0)
+	Tween(MenuFrame, 0.34, {Size = UDim2.fromOffset(MW, MH)}, Enum.EasingStyle.Back)
+end
+
+MinBtn.MouseButton1Click:Connect(function() Click(); MinimizeMenu() end)
+
+-- ════════════════════════════════════════════════════════════════
+-- CONSTRUTORES DE WIDGETS
+-- ════════════════════════════════════════════════════════════════
+
+-- Página (ScrollingFrame)
+local AllPages = {}
+local function MakePage()
+	local sf = Instance.new("ScrollingFrame", PageHolder)
+	sf.ZIndex              = 4
+	sf.Size                = UDim2.fromScale(1, 1)
+	sf.BackgroundTransparency = 1
+	sf.ScrollBarThickness  = 3
+	sf.ScrollBarImageColor3 = TH.Accent
+	sf.BorderSizePixel     = 0
+	sf.CanvasSize          = UDim2.fromOffset(0, 0)
+	sf.Visible             = false
+
+	local ll = Instance.new("UIListLayout", sf)
+	ll.Padding             = UDim.new(0, 0)
+	ll.HorizontalAlignment = Enum.HorizontalAlignment.Left
+
+	local pad = Instance.new("UIPadding", sf)
+	pad.PaddingTop   = UDim.new(0, 8)
+	pad.PaddingLeft  = UDim.new(0, 8)
+	pad.PaddingRight = UDim.new(0, 8)
+
+	ll:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		sf.CanvasSize = UDim2.fromOffset(0, ll.AbsoluteContentSize.Y + 24)
+	end)
+
+	table.insert(AllPages, sf)
+	return sf
+end
+
+-- Cabeçalho de seção
+local function SecHeader(parent, title, color)
+	local h = Instance.new("Frame", parent)
+	h.ZIndex              = 5
+	h.Size                = UDim2.new(1, 0, 0, 30)
+	h.BackgroundTransparency = 1
+
+	local line = Instance.new("Frame", h)
+	line.ZIndex           = 5
+	line.Size             = UDim2.new(1, 0, 0, 1)
+	line.Position         = UDim2.new(0, 0, 1, -1)
+	line.BackgroundColor3 = color or TH.Accent
+	line.BackgroundTransparency = 0.65
+	line.BorderSizePixel  = 0
+	line.Active           = false
+	local lg = Instance.new("UIGradient", line)
+	lg.Color = ColorSequence.new{
+		ColorSequenceKeypoint.new(0,   TH.BG),
+		ColorSequenceKeypoint.new(0.35, color or TH.Accent),
+		ColorSequenceKeypoint.new(1,   TH.BG),
+	}
+
+	local lbl = Instance.new("TextLabel", h)
+	lbl.ZIndex            = 6
+	lbl.Size              = UDim2.fromScale(1, 1)
+	lbl.BackgroundTransparency = 1
+	lbl.Font              = Enum.Font.GothamBold
+	lbl.TextSize          = 11
+	lbl.TextColor3        = color or TH.Accent
+	lbl.TextXAlignment    = Enum.TextXAlignment.Left
+	lbl.Text              = "  ◆  " .. string.upper(title)
+	return h
+end
+
+-- Grid
+local function MakeGrid(parent, cols, cw, ch)
+	local f = Instance.new("Frame", parent)
+	f.BackgroundTransparency = 1
+	f.ZIndex               = 5
+	local g = Instance.new("UIGridLayout", f)
+	g.CellSize             = UDim2.fromOffset(cw, ch)
+	g.CellPadding          = UDim2.fromOffset(8, 8)
+	g.HorizontalAlignment  = Enum.HorizontalAlignment.Left
+	g.FillDirectionMaxCells = cols
+	g:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		f.Size = UDim2.new(1, 0, 0, g.AbsoluteContentSize.Y + 10)
+	end)
+	task.defer(function()
+		f.Size = UDim2.new(1, 0, 0, g.AbsoluteContentSize.Y + 10)
+	end)
+	return f
+end
+
+-- Botão de teleporte
+local function MakeTpBtn(parent, label, callback)
+	local b = Instance.new("TextButton", parent)
+	b.ZIndex             = 6
+	b.BackgroundColor3   = Color3.fromRGB(14, 11, 24)
+	b.BorderSizePixel    = 0
+	b.Font               = Enum.Font.GothamBold
+	b.TextSize           = 12
+	b.Text               = label
+	b.TextColor3         = TH.Text
+	b.AutoButtonColor    = false
+	Corner(b, 10)
+	Stroke(b, TH.Border, 1)
+
+	b.MouseEnter:Connect(function()
+		Tween(b, 0.1, {BackgroundColor3 = Color3.fromRGB(24, 18, 46)})
+		Stroke(b, TH.Accent, 1.5)
+	end)
+	b.MouseLeave:Connect(function()
+		Tween(b, 0.1, {BackgroundColor3 = Color3.fromRGB(14, 11, 24)})
+		Stroke(b, TH.Border, 1)
+	end)
+	b.MouseButton1Click:Connect(function() Click(); callback(b) end)
+	return b
+end
+
+-- Toggle
+local function MakeToggle(parent, textOn, textOff, default, callback)
+	local state = default
+	local b = Instance.new("TextButton", parent)
+	b.ZIndex           = 6
+	b.BackgroundColor3 = state and Color3.fromRGB(18, 62, 28) or Color3.fromRGB(50, 10, 10)
+	b.BorderSizePixel  = 0
+	b.Font             = Enum.Font.GothamBold
+	b.TextSize         = 12
+	b.Text             = state and textOn or textOff
+	b.TextColor3       = state and Color3.fromRGB(110, 238, 130) or Color3.fromRGB(238, 90, 90)
+	b.AutoButtonColor  = false
+	Corner(b, 10)
+	Stroke(b, state and Color3.fromRGB(35, 115, 50) or Color3.fromRGB(105, 25, 25), 1)
+
+	local dot = Instance.new("Frame", b)
+	dot.ZIndex           = 7
+	dot.Size             = UDim2.fromOffset(8, 8)
+	dot.Position         = UDim2.new(1, -13, 0.5, -4)
+	dot.BackgroundColor3 = state and Color3.fromRGB(80, 255, 115) or Color3.fromRGB(255, 75, 75)
+	dot.BorderSizePixel  = 0
+	dot.Active           = false
+	Corner(dot, 4)
+
+	local function Refresh()
+		Tween(b, 0.12, {
+			BackgroundColor3 = state and Color3.fromRGB(18,62,28) or Color3.fromRGB(50,10,10),
+			TextColor3       = state and Color3.fromRGB(110,238,130) or Color3.fromRGB(238,90,90),
+		})
+		Tween(dot, 0.12, {
+			BackgroundColor3 = state and Color3.fromRGB(80,255,115) or Color3.fromRGB(255,75,75),
+		})
+		b.Text = state and textOn or textOff
+		Stroke(b, state and Color3.fromRGB(35,115,50) or Color3.fromRGB(105,25,25), 1)
+	end
+
+	b.MouseButton1Click:Connect(function()
+		Click(); state = not state; Refresh(); callback(state)
+	end)
+
+	local function Sync(s) state = s; Refresh() end
+	return b, Sync
+end
+
+-- Slider
+local SliderConns = {}
+local function MakeSlider(parent, label, minV, maxV, initVal, callback)
+	local val = initVal
+	local wrap = Instance.new("Frame", parent)
+	wrap.ZIndex           = 6
+	wrap.Size             = UDim2.new(1, -4, 0, 56)
+	wrap.BackgroundColor3 = Color3.fromRGB(12, 10, 22)
+	wrap.BorderSizePixel  = 0
+	Corner(wrap, 11)
+	Stroke(wrap, TH.Border, 1)
+
+	local lbl = Instance.new("TextLabel", wrap)
+	lbl.ZIndex            = 7
+	lbl.Size              = UDim2.new(1, -70, 0, 18)
+	lbl.Position          = UDim2.fromOffset(10, 7)
+	lbl.BackgroundTransparency = 1
+	lbl.Font              = Enum.Font.GothamBold
+	lbl.TextSize          = 11
+	lbl.TextColor3        = Color3.fromRGB(135, 115, 195)
+	lbl.TextXAlignment    = Enum.TextXAlignment.Left
+	lbl.Text              = label
+
+	local badge = Instance.new("Frame", wrap)
+	badge.ZIndex           = 7
+	badge.Size             = UDim2.fromOffset(54, 18)
+	badge.Position         = UDim2.new(1, -60, 0, 7)
+	badge.BackgroundColor3 = TH.Accent
+	badge.BackgroundTransparency = 0.45
+	badge.BorderSizePixel  = 0
+	Corner(badge, 6)
+
+	local badgeTxt = Instance.new("TextLabel", badge)
+	badgeTxt.ZIndex  = 8
+	badgeTxt.Size    = UDim2.fromScale(1, 1)
+	badgeTxt.BackgroundTransparency = 1
+	badgeTxt.Font    = Enum.Font.GothamBold
+	badgeTxt.TextSize = 11
+	badgeTxt.TextColor3 = Color3.new(1, 1, 1)
+	badgeTxt.Text    = string.format("%.1f", val)
+
+	local track = Instance.new("Frame", wrap)
+	track.ZIndex           = 7
+	track.Position         = UDim2.fromOffset(10, 34)
+	track.Size             = UDim2.new(1, -20, 0, 10)
+	track.BackgroundColor3 = Color3.fromRGB(18, 14, 36)
+	track.BorderSizePixel  = 0
+	Corner(track, 5)
+	Stroke(track, TH.Border, 1)
+
+	local fill = Instance.new("Frame", track)
+	fill.ZIndex           = 8
+	fill.Size             = UDim2.new((val-minV)/(maxV-minV), 0, 1, 0)
+	fill.BackgroundColor3 = TH.Accent
+	fill.BorderSizePixel  = 0
+	fill.Active           = false
+	Corner(fill, 5)
+	local fillG = Instance.new("UIGradient", fill)
+	fillG.Color = ColorSequence.new{
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(
+			math.clamp(Round(TH.Accent.R*255*0.78),0,255),
+			math.clamp(Round(TH.Accent.G*255*0.78),0,255),
+			math.clamp(Round(TH.Accent.B*255*0.78),0,255)
+		)),
+		ColorSequenceKeypoint.new(1, TH.Accent2),
+	}
+
+	local thumb = Instance.new("Frame", track)
+	thumb.ZIndex           = 9
+	thumb.Size             = UDim2.fromOffset(17, 17)
+	thumb.AnchorPoint      = Vector2.new(0.5, 0.5)
+	thumb.Position         = UDim2.new((val-minV)/(maxV-minV), 0, 0.5, 0)
+	thumb.BackgroundColor3 = Color3.new(1, 1, 1)
+	thumb.BorderSizePixel  = 0
+	thumb.Active           = false
+	Corner(thumb, 9)
+	Stroke(thumb, TH.Accent2, 1.5)
+
+	local dragging = false
+	track.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = true
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+	end)
+	local conn = RunService.RenderStepped:Connect(function()
+		if not dragging then return end
+		if not track.Parent then return end
+		local x = math.clamp(
+			UserInputService:GetMouseLocation().X - track.AbsolutePosition.X,
+			0, track.AbsoluteSize.X
+		)
+		local r = x / track.AbsoluteSize.X
+		fill.Size        = UDim2.new(r, 0, 1, 0)
+		thumb.Position   = UDim2.new(r, 0, 0.5, 0)
+		val              = minV + (maxV - minV) * r
+		badgeTxt.Text    = string.format("%.1f", val)
+		callback(val)
+	end)
+	table.insert(SliderConns, conn)
+	return wrap
+end
+
+-- Keybind row
+local function MakeKbRow(parent, label, kbTbl, accentColor)
+	local row = Instance.new("Frame", parent)
+	row.ZIndex           = 6
+	row.Size             = UDim2.new(1, -4, 0, 46)
+	row.BackgroundColor3 = Color3.fromRGB(12, 10, 22)
+	row.BorderSizePixel  = 0
+	Corner(row, 11)
+	Stroke(row, TH.Border, 1)
+
+	local nameLbl = Instance.new("TextLabel", row)
+	nameLbl.ZIndex           = 7
+	nameLbl.Size             = UDim2.new(0.5, 0, 1, 0)
+	nameLbl.Position         = UDim2.fromOffset(12, 0)
+	nameLbl.BackgroundTransparency = 1
+	nameLbl.Font             = Enum.Font.GothamBold
+	nameLbl.TextSize         = 12
+	nameLbl.TextColor3       = Color3.fromRGB(190, 175, 235)
+	nameLbl.TextXAlignment   = Enum.TextXAlignment.Left
+	nameLbl.Text             = label
+	nameLbl.TextTruncate     = Enum.TextTruncate.AtEnd
+
+	local kbBtn = Instance.new("TextButton", row)
+	kbBtn.ZIndex           = 7
+	kbBtn.Size             = UDim2.new(0, 110, 0, 30)
+	kbBtn.Position         = UDim2.new(1, -150, 0.5, -15)
+	kbBtn.BackgroundColor3 = Color3.fromRGB(17, 13, 34)
+	kbBtn.BorderSizePixel  = 0
+	kbBtn.Font             = Enum.Font.GothamBold
+	kbBtn.TextSize         = 12
+	kbBtn.AutoButtonColor  = false
+	Corner(kbBtn, 9)
+	Stroke(kbBtn, accentColor or TH.Border, 1)
+
+	local function RefreshKb()
+		local k = kbTbl.Key
+		if k then
+			kbBtn.Text      = k.Name
+			kbBtn.TextColor3 = accentColor or TH.Text
+			Tween(kbBtn, 0.1, {BackgroundColor3 = Color3.fromRGB(20, 15, 40)})
+		else
+			kbBtn.Text      = "Nenhuma"
+			kbBtn.TextColor3 = Color3.fromRGB(85, 75, 125)
+			Tween(kbBtn, 0.1, {BackgroundColor3 = Color3.fromRGB(13, 10, 24)})
+		end
+	end
+	RefreshKb()
+
+	local clearBtn = Instance.new("TextButton", row)
+	clearBtn.ZIndex           = 7
+	clearBtn.Size             = UDim2.fromOffset(30, 28)
+	clearBtn.Position         = UDim2.new(1, -34, 0.5, -14)
+	clearBtn.BackgroundColor3 = Color3.fromRGB(55, 14, 14)
+	clearBtn.BorderSizePixel  = 0
+	clearBtn.Font             = Enum.Font.GothamBold
+	clearBtn.TextSize         = 13
+	clearBtn.Text             = "✕"
+	clearBtn.TextColor3       = Color3.fromRGB(218, 75, 75)
+	clearBtn.AutoButtonColor  = false
+	Corner(clearBtn, 8)
+	Stroke(clearBtn, Color3.fromRGB(95, 25, 25), 1)
+
+	kbBtn.MouseEnter:Connect(function()
+		if KbListening and KbListening.Btn == kbBtn then return end
+		Tween(kbBtn, 0.1, {BackgroundColor3 = Color3.fromRGB(26, 20, 50)})
+	end)
+	kbBtn.MouseLeave:Connect(function()
+		if KbListening and KbListening.Btn == kbBtn then return end
+		RefreshKb()
+	end)
+
+	kbBtn.MouseButton1Click:Connect(function()
+		Click()
+		if KbListening then
+			Tween(KbListening.Btn, 0.1, {BackgroundColor3 = Color3.fromRGB(17, 13, 34)})
+			KbListening.Refresh()
+		end
+		KbListening = {Tbl=kbTbl, Btn=kbBtn, Refresh=RefreshKb}
+		kbBtn.Text      = "Pressione..."
+		kbBtn.TextColor3 = Color3.fromRGB(255, 228, 80)
+		Tween(kbBtn, 0.1, {BackgroundColor3 = Color3.fromRGB(32, 26, 8)})
+		Stroke(kbBtn, Color3.fromRGB(198, 168, 38), 1.5)
+	end)
+
+	clearBtn.MouseButton1Click:Connect(function()
+		Click()
+		if KbListening and KbListening.Btn == kbBtn then KbListening = nil end
+		kbTbl.Key = nil
+		RefreshKb()
+	end)
+	clearBtn.MouseEnter:Connect(function() Tween(clearBtn, 0.1, {BackgroundColor3 = Color3.fromRGB(95, 18, 18)}) end)
+	clearBtn.MouseLeave:Connect(function() Tween(clearBtn, 0.1, {BackgroundColor3 = Color3.fromRGB(55, 14, 14)}) end)
+
+	return row, RefreshKb
+end
+
+-- ════════════════════════════════════════════════════════════════
+-- CONSTRUÇÃO DAS PÁGINAS
+-- ════════════════════════════════════════════════════════════════
+local PAGES = {}
+
+-- ─── TP ───
+do
+	local page = MakePage()
+	PAGES.tp = page
+	SecHeader(page, "Locais de Teleporte", TH.Text)
+	local grid = MakeGrid(page, 3, 200, 48)
+
+	-- Botão voltar
+	local vBtn = MakeTpBtn(grid, "↩  Voltar posição", function(b)
+		if State.LastPos then
+			local c = LocalPlayer.Character
+			local h = c and c:FindFirstChild("HumanoidRootPart")
+			if h then h.CFrame = State.LastPos end
+		else
+			local orig = b.Text; b.Text = "Sem posição salva!"
+			task.delay(1.5, function() if b and b.Parent then b.Text = orig end end)
+		end
+	end)
+	vBtn.BackgroundColor3 = Color3.fromRGB(12, 26, 12)
+	Stroke(vBtn, Color3.fromRGB(26, 86, 36), 1)
+	vBtn.TextColor3 = Color3.fromRGB(130, 222, 145)
+
+	for _, info in ipairs(TpList) do
+		MakeTpBtn(grid, info[1], function()
+			local c = LocalPlayer.Character
+			local h = c and c:FindFirstChild("HumanoidRootPart")
+			if h then State.LastPos = h.CFrame; h.CFrame = CFrame.new(info[2]) end
+		end)
+	end
+end
+
+-- ─── ARMAS ───
+do
+	local page = MakePage()
+	PAGES.armas = page
+	SecHeader(page, "Teleporte para Armas", Color3.fromRGB(200, 128, 78))
+	local grid = MakeGrid(page, 3, 200, 48)
+
+	local vBtn = MakeTpBtn(grid, "↩  Voltar posição", function(b)
+		if State.LastPos then
+			local c = LocalPlayer.Character
+			local h = c and c:FindFirstChild("HumanoidRootPart")
+			if h then h.CFrame = State.LastPos end
+		else
+			local orig = b.Text; b.Text = "Sem posição salva!"
+			task.delay(1.5, function() if b and b.Parent then b.Text = orig end end)
+		end
+	end)
+	vBtn.BackgroundColor3 = Color3.fromRGB(12, 26, 12)
+	Stroke(vBtn, Color3.fromRGB(26, 86, 36), 1)
+	vBtn.TextColor3 = Color3.fromRGB(130, 222, 145)
+
+	for _, info in ipairs(ArmList) do
+		local b = MakeTpBtn(grid, info[1], function()
+			local c = LocalPlayer.Character
+			local h = c and c:FindFirstChild("HumanoidRootPart")
+			if not h then return end
+			State.LastPos = h.CFrame
+			h.CFrame = CFrame.new(info[2])
+			task.delay(1, function()
+				local c2 = LocalPlayer.Character
+				local h2 = c2 and c2:FindFirstChild("HumanoidRootPart")
+				if h2 and State.LastPos then h2.CFrame = State.LastPos end
+			end)
+		end)
+		b.BackgroundColor3 = Color3.fromRGB(20, 12, 6)
+		Stroke(b, Color3.fromRGB(88, 44, 12), 1)
+		b.TextColor3 = Color3.fromRGB(255, 190, 115)
+	end
+end
+
+-- ─── PVP ───
+local HitboxSync
+do
+	local page = MakePage()
+	PAGES.pvp = page
+
+	SecHeader(page, "Hitbox", Color3.fromRGB(220, 50, 50))
+	local g1 = MakeGrid(page, 2, 300, 48)
+	local _, sync = MakeToggle(g1, "HITBOX ON", "HITBOX OFF", false, function(s)
+		State.HitboxOn = s
+		if not s then
+			for plr, d in pairs(State.HitboxData) do
+				if d and d.Part and d.Part.Parent then
+					d.Part.Size        = d.OrigSize
+					d.Part.Transparency = 0
+					d.Part.CanCollide  = true
+				end
+				State.HitboxData[plr] = nil
+			end
+		end
+	end)
+	HitboxSync = sync
+
+	SecHeader(page, "Tamanho / Transparência", Color3.fromRGB(98, 150, 255))
+	MakeSlider(page, "Tamanho do Hitbox", 1, 20, State.HitboxSize, function(v) State.HitboxSize = v end)
+	MakeSlider(page, "Transparência", 0, 1, State.HitboxAlpha, function(v)
+		State.HitboxAlpha = v
+		for _, d in pairs(State.HitboxData) do
+			if d and d.Part then d.Part.Transparency = v end
+		end
+	end)
+
+	SecHeader(page, "Filtro de Time", Color3.fromRGB(78, 200, 148))
+	local gf = MakeGrid(page, 2, 300, 48)
+	MakeToggle(gf, "Polícia ✓",  "Polícia ✗",  true,  function(s) State.PvpPolice = s end)
+	MakeToggle(gf, "Criminal ✓", "Criminal ✗", true,  function(s) State.PvpCrim   = s end)
+	MakeToggle(gf, "Preso ✓",    "Preso ✗",    true,  function(s) State.PvpPris   = s end)
+	MakeToggle(gf, "Ignorar Mortos ✓", "Ignorar Mortos ✗", true,  function(s) State.IgnoreDead = s end)
+	MakeToggle(gf, "Ignorar FF ✓",     "Ignorar FF ✗",     true,  function(s) State.IgnoreFF   = s end)
+end
+
+-- ─── ESP ───
+local EspSync
+do
+	local page = MakePage()
+	PAGES.esp = page
+
+	SecHeader(page, "ESP", Color3.fromRGB(48, 205, 180))
+	local g1 = MakeGrid(page, 2, 300, 48)
+	local _, sync = MakeToggle(g1, "ESP ON", "ESP OFF", false, function(s)
+		State.EspOn = s
+		if not s then
+			for _, h in pairs(State.Highlights) do pcall(function() h:Destroy() end) end
+			State.Highlights = {}
+			for plr, bb in pairs(State.Billboards) do
+				pcall(function() if bb then bb:Destroy() end end)
+				State.Billboards[plr] = nil
+			end
+		end
+	end)
+	EspSync = sync
+
+	SecHeader(page, "Componentes", Color3.fromRGB(48, 185, 162))
+	local gc = MakeGrid(page, 2, 300, 48)
+	MakeToggle(gc, "Caixa ✓",     "Caixa ✗",     true,  function(s) State.EspBox  = s end)
+	MakeToggle(gc, "Nome ✓",      "Nome ✗",      true,  function(s) State.EspName = s end)
+	MakeToggle(gc, "Vida ✓",      "Vida ✗",      true,  function(s) State.EspHp   = s end)
+	MakeToggle(gc, "Distância ✓", "Distância ✗", false, function(s) State.EspDist = s end)
+
+	SecHeader(page, "Filtro de Time ESP", Color3.fromRGB(48, 205, 180))
+	local gt = MakeGrid(page, 2, 300, 48)
+	MakeToggle(gt, "Polícia ✓",  "Polícia ✗",  true, function(s) State.EspPolice = s end)
+	MakeToggle(gt, "Criminal ✓", "Criminal ✗", true, function(s) State.EspCrim   = s end)
+	MakeToggle(gt, "Preso ✓",    "Preso ✗",    true, function(s) State.EspPris   = s end)
+end
+
+-- ─── CONFIG ───
+do
+	local page = MakePage()
+	PAGES.cfg = page
+
+	SecHeader(page, "Performance", Color3.fromRGB(255, 188, 48))
+	local gp = MakeGrid(page, 2, 300, 48)
+	MakeToggle(gp, "Anti-Lag ON", "Anti-Lag OFF", false, function(s)
+		State.AntiLag = s
+		if s then
+			for _, v in pairs(workspace:GetDescendants()) do
+				if v:IsA("ParticleEmitter") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
+					v.Enabled = false
+				end
+			end
+			Lighting.GlobalShadows = false
+			Lighting.FogEnd = 1e6
+			State.AntiLagConn = workspace.DescendantAdded:Connect(function(v)
+				if v:IsA("ParticleEmitter") or v:IsA("Smoke") or v:IsA("Fire") or v:IsA("Sparkles") then
+					v.Enabled = false
+				end
+			end)
+		else
+			Lighting.GlobalShadows = true
+			if State.AntiLagConn then State.AntiLagConn:Disconnect(); State.AntiLagConn = nil end
+		end
+	end)
+	MakeToggle(gp, "Sem Texturas ON", "Sem Texturas OFF", false, function(s)
+		State.NoTex = s
+		for _, v in pairs(workspace:GetDescendants()) do
+			if v:IsA("BasePart") then
+				if s then
+					if not State.OrigMat[v] then State.OrigMat[v] = v.Material end
+					v.Material = Enum.Material.SmoothPlastic
+				else
+					if State.OrigMat[v] then
+						pcall(function() if v.Parent then v.Material = State.OrigMat[v] end end)
+						State.OrigMat[v] = nil
+					end
+				end
+			end
+		end
+		if not s then State.OrigMat = {} end
+	end)
+
+	SecHeader(page, "Efeitos Visuais", Color3.fromRGB(160, 120, 255))
+	local gv = MakeGrid(page, 2, 300, 48)
+	MakeToggle(gv, "Modo Arco-Íris ON", "Modo Arco-Íris OFF", false, function(s)
+		State.RainbowMode = s
+		if not s then
+			LogoTxt.TextColor3 = TH.Text
+			Stroke(MenuFrame, TH.Border, 2)
+		end
+	end)
+
+	SecHeader(page, "Tema da Interface", Color3.fromRGB(255, 160, 200))
+	local gt = MakeGrid(page, 3, 196, 50)
+	local thBtns = {}
+	local function ApplyTheme(name)
+		local theme = Themes[name]
+		if not theme then return end
+		CurThemeName = name
+		TH = theme
+		SaveSet("theme", name)
+
+		-- Atualiza cores principais
+		MenuFrame.BackgroundColor3 = TH.BG
+		Stroke(MenuFrame, TH.Border, 2)
+		Sidebar.BackgroundColor3   = TH.Side
+		SidebarFix.BackgroundColor3 = TH.Side
+		Stroke(Sidebar, TH.Border, 1)
+		G1.BackgroundColor3 = TH.Glow1
+		G2.BackgroundColor3 = TH.Glow2
+		LogoTxt.TextColor3  = TH.Text
+		LogoSub.TextColor3  = TH.Border
+		PageTitle.TextColor3 = TH.Text
+		TabIndicator.BackgroundColor3 = TH.Accent
+		TopLine.BackgroundColor3 = TH.Border
+		FloatBtn.BackgroundColor3 = TH.Accent
+		Stroke(FloatBtn, TH.Accent2, 2.5)
+		HaloA.BackgroundColor3 = TH.Accent
+		HaloB.BackgroundColor3 = TH.Accent2
+		ToastIcon.TextColor3   = TH.Accent
+		Stroke(ToastFrame, TH.Accent, 1.5)
+		VDivG.Color = ColorSequence.new{
+			ColorSequenceKeypoint.new(0,   TH.BG),
+			ColorSequenceKeypoint.new(0.3, TH.Accent),
+			ColorSequenceKeypoint.new(0.7, TH.Accent),
+			ColorSequenceKeypoint.new(1,   TH.BG),
+		}
+		for _, p in ipairs(AllPages) do
+			p.ScrollBarImageColor3 = TH.Accent
+		end
+		-- Atualiza botões de tema visualmente
+		for _, b in ipairs(thBtns) do
+			if b:GetAttribute("tn") == name then
+				b.BackgroundTransparency = 0
+				Stroke(b, Color3.new(1,1,1), 2)
+			else
+				b.BackgroundTransparency = 0.2
+				Stroke(b, Color3.fromRGB(45, 35, 70), 1)
+			end
+		end
+		ShowToast("Tema: " .. name, "🎨", TH.Accent)
+	end
+
+	for tname, tdata in pairs(Themes) do
+		local b = Instance.new("TextButton", gt)
+		b.ZIndex           = 6
+		b.BackgroundColor3 = tdata.Accent
+		b.BackgroundTransparency = (tname == CurThemeName) and 0 or 0.2
+		b.BorderSizePixel  = 0
+		b.Font             = Enum.Font.GothamBold
+		b.TextSize         = 11
+		b.TextColor3       = Color3.new(1, 1, 1)
+		b.Text             = tname
+		b.AutoButtonColor  = false
+		Corner(b, 10)
+		if tname == CurThemeName then
+			Stroke(b, Color3.new(1,1,1), 2)
+		else
+			Stroke(b, Color3.fromRGB(45,35,70), 1)
+		end
+		b:SetAttribute("tn", tname)
+		b.MouseEnter:Connect(function()
+			if b:GetAttribute("tn") ~= CurThemeName then
+				Tween(b, 0.1, {BackgroundTransparency = 0})
+			end
+		end)
+		b.MouseLeave:Connect(function()
+			if b:GetAttribute("tn") ~= CurThemeName then
+				Tween(b, 0.1, {BackgroundTransparency = 0.2})
+			end
+		end)
+		b.MouseButton1Click:Connect(function() Click(); ApplyTheme(tname) end)
+		table.insert(thBtns, b)
+	end
+end
+
+-- ─── KEYBINDS ───
+do
+	local page = MakePage()
+	PAGES.kb = page
+
+	SecHeader(page, "Keybinds Gerais", Color3.fromRGB(235, 180, 42))
+	local list1 = Instance.new("Frame", page)
+	list1.BackgroundTransparency = 1; list1.ZIndex = 5
+	list1.Size = UDim2.new(1, 0, 0, 0)
+	local ll1 = Instance.new("UIListLayout", list1)
+	ll1.Padding = UDim.new(0, 6)
+	ll1:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		list1.Size = UDim2.new(1, 0, 0, ll1.AbsoluteContentSize.Y + 8)
+	end)
+	MakeKbRow(list1, "Abrir/Fechar Menu",   KB.Menu,   Color3.fromRGB(200, 170, 255))
+	MakeKbRow(list1, "Toggle Hitbox",        KB.Hitbox, Color3.fromRGB(255, 132, 132))
+	MakeKbRow(list1, "Toggle ESP",           KB.Esp,    Color3.fromRGB(102, 242, 222))
+
+	SecHeader(page, "Keybinds Teleporte", Color3.fromRGB(118, 98, 222))
+	local list2 = Instance.new("Frame", page)
+	list2.BackgroundTransparency = 1; list2.ZIndex = 5
+	list2.Size = UDim2.new(1, 0, 0, 0)
+	local ll2 = Instance.new("UIListLayout", list2)
+	ll2.Padding = UDim.new(0, 6)
+	ll2:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		list2.Size = UDim2.new(1, 0, 0, ll2.AbsoluteContentSize.Y + 8)
+	end)
+	for _, info in ipairs(TpList) do
+		MakeKbRow(list2, info[1], KB_TP[info[1]], Color3.fromRGB(160, 140, 255))
+	end
+
+	SecHeader(page, "Keybinds Armas", Color3.fromRGB(200, 128, 78))
+	local list3 = Instance.new("Frame", page)
+	list3.BackgroundTransparency = 1; list3.ZIndex = 5
+	list3.Size = UDim2.new(1, 0, 0, 0)
+	local ll3 = Instance.new("UIListLayout", list3)
+	ll3.Padding = UDim.new(0, 6)
+	ll3:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		list3.Size = UDim2.new(1, 0, 0, ll3.AbsoluteContentSize.Y + 8)
+	end)
+	for _, info in ipairs(ArmList) do
+		MakeKbRow(list3, info[1], KB_ARM[info[1]], Color3.fromRGB(255, 192, 118))
+	end
+end
+
+-- ─── SAVES ───
+local RebuildSaveList  -- declaração antecipada
+local ProfilesCache = SaveGet("profiles", {})
+
+local function CollectState()
+	local kbData = {
+		menu   = KB.Menu.Key   and KB.Menu.Key.Name   or "",
+		hitbox = KB.Hitbox.Key and KB.Hitbox.Key.Name or "",
+		esp    = KB.Esp.Key    and KB.Esp.Key.Name    or "",
+	}
+	local tpData, armData = {}, {}
+	for _, v in ipairs(TpList)  do tpData[v[1]]  = KB_TP[v[1]].Key  and KB_TP[v[1]].Key.Name  or "" end
+	for _, v in ipairs(ArmList) do armData[v[1]] = KB_ARM[v[1]].Key and KB_ARM[v[1]].Key.Name or "" end
+	return {
+		HitboxSize  = State.HitboxSize,
+		HitboxAlpha = State.HitboxAlpha,
+		PvpPolice   = State.PvpPolice,
+		PvpCrim     = State.PvpCrim,
+		PvpPris     = State.PvpPris,
+		IgnoreDead  = State.IgnoreDead,
+		IgnoreFF    = State.IgnoreFF,
+		EspPolice   = State.EspPolice,
+		EspCrim     = State.EspCrim,
+		EspPris     = State.EspPris,
+		EspBox      = State.EspBox,
+		EspName     = State.EspName,
+		EspHp       = State.EspHp,
+		EspDist     = State.EspDist,
+		RainbowMode = State.RainbowMode,
+		ThemeName   = CurThemeName,
+		KB          = kbData,
+		KbTp        = tpData,
+		KbArm       = armData,
+	}
+end
+
+local function KcFromName(name)
+	if not name or name == "" then return nil end
+	local ok, kc = pcall(function() return Enum.KeyCode[name] end)
+	return ok and kc or nil
+end
+
+do
+	local page = MakePage()
+	PAGES.saves = page
+
+	SecHeader(page, "Salvar Configuração Atual", Color3.fromRGB(100, 215, 90))
+
+	-- Painel de input
+	local inputPanel = Instance.new("Frame", page)
+	inputPanel.ZIndex           = 5
+	inputPanel.Size             = UDim2.new(1, -4, 0, 64)
+	inputPanel.BackgroundColor3 = Color3.fromRGB(12, 10, 22)
+	inputPanel.BorderSizePixel  = 0
+	Corner(inputPanel, 12)
+	Stroke(inputPanel, TH.Border, 1)
+
+	local inputHint = Instance.new("TextLabel", inputPanel)
+	inputHint.ZIndex           = 6
+	inputHint.Size             = UDim2.new(1, -10, 0, 18)
+	inputHint.Position         = UDim2.fromOffset(10, 5)
+	inputHint.BackgroundTransparency = 1
+	inputHint.Font             = Enum.Font.GothamBold
+	inputHint.TextSize         = 11
+	inputHint.TextColor3       = Color3.fromRGB(110, 98, 168)
+	inputHint.TextXAlignment   = Enum.TextXAlignment.Left
+	inputHint.Text             = "Nome do perfil:"
+
+	local nameBox = Instance.new("TextBox", inputPanel)
+	nameBox.ZIndex           = 6
+	nameBox.Size             = UDim2.new(0.6, 0, 0, 32)
+	nameBox.Position         = UDim2.fromOffset(10, 26)
+	nameBox.BackgroundColor3 = Color3.fromRGB(17, 14, 32)
+	nameBox.BorderSizePixel  = 0
+	nameBox.Font             = Enum.Font.GothamBold
+	nameBox.TextSize         = 13
+	nameBox.TextColor3       = Color3.new(1, 1, 1)
+	nameBox.PlaceholderText  = "Ex: Meu Setup..."
+	nameBox.PlaceholderColor3 = Color3.fromRGB(65, 55, 100)
+	nameBox.Text             = ""
+	nameBox.ClearTextOnFocus = false
+	nameBox.TextXAlignment   = Enum.TextXAlignment.Center
+	Corner(nameBox, 8)
+	Stroke(nameBox, TH.Border, 1.5)
+	nameBox.Focused:Connect(function() Stroke(nameBox, TH.Accent, 2) end)
+	nameBox.FocusLost:Connect(function() Stroke(nameBox, TH.Border, 1.5) end)
+
+	local saveBtn = Instance.new("TextButton", inputPanel)
+	saveBtn.ZIndex           = 6
+	saveBtn.Size             = UDim2.new(0.35, 0, 0, 32)
+	saveBtn.Position         = UDim2.new(0.63, 4, 0, 26)
+	saveBtn.BackgroundColor3 = TH.Accent
+	saveBtn.BorderSizePixel  = 0
+	saveBtn.Font             = Enum.Font.GothamBold
+	saveBtn.TextSize         = 13
+	saveBtn.TextColor3       = Color3.new(1, 1, 1)
+	saveBtn.Text             = "💾 Salvar"
+	saveBtn.AutoButtonColor  = false
+	Corner(saveBtn, 8)
+	saveBtn.MouseEnter:Connect(function() Tween(saveBtn, 0.12, {BackgroundColor3 = TH.Accent2}) end)
+	saveBtn.MouseLeave:Connect(function() Tween(saveBtn, 0.12, {BackgroundColor3 = TH.Accent}) end)
+
+	-- Lista de perfis
+	SecHeader(page, "Perfis Salvos", Color3.fromRGB(100, 215, 90))
+
+	local listWrapper = Instance.new("Frame", page)
+	listWrapper.BackgroundTransparency = 1
+	listWrapper.ZIndex = 5
+	listWrapper.Size   = UDim2.new(1, 0, 0, 0)
+
+	local saveList = Instance.new("Frame", listWrapper)
+	saveList.BackgroundTransparency = 1
+	saveList.ZIndex = 5
+	saveList.Size   = UDim2.new(1, 0, 0, 0)
+
+	local saveListLL = Instance.new("UIListLayout", saveList)
+	saveListLL.Padding = UDim.new(0, 8)
+	saveListLL:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+		saveList.Size    = UDim2.new(1, 0, 0, saveListLL.AbsoluteContentSize.Y + 8)
+		listWrapper.Size = UDim2.new(1, 0, 0, saveListLL.AbsoluteContentSize.Y + 16)
+	end)
+
+	local noSavesLbl = Instance.new("TextLabel", saveList)
+	noSavesLbl.ZIndex = 6
+	noSavesLbl.Size   = UDim2.new(1, 0, 0, 48)
+	noSavesLbl.BackgroundTransparency = 1
+	noSavesLbl.Font   = Enum.Font.Gotham
+	noSavesLbl.TextSize = 14
+	noSavesLbl.TextColor3 = Color3.fromRGB(75, 65, 110)
+	noSavesLbl.Text   = "Nenhum perfil salvo ainda."
+
+	RebuildSaveList = function()
+		for _, c in ipairs(saveList:GetChildren()) do
+			if not c:IsA("UIListLayout") and c ~= noSavesLbl then c:Destroy() end
+		end
+
+		if #ProfilesCache == 0 then
+			noSavesLbl.Visible = true; return
+		end
+		noSavesLbl.Visible = false
+
+		for i, prof in ipairs(ProfilesCache) do
+			local card = Instance.new("Frame", saveList)
+			card.ZIndex           = 6
+			card.Size             = UDim2.new(1, -4, 0, 58)
+			card.BackgroundColor3 = Color3.fromRGB(12, 10, 24)
+			card.BorderSizePixel  = 0
+			Corner(card, 12)
+			Stroke(card, TH.Border, 1)
+
+			-- Número
+			local num = Instance.new("Frame", card)
+			num.ZIndex           = 7
+			num.Size             = UDim2.fromOffset(30, 30)
+			num.Position         = UDim2.fromOffset(10, 14)
+			num.BackgroundColor3 = TH.Accent
+			num.BackgroundTransparency = 0.4
+			num.BorderSizePixel  = 0
+			Corner(num, 8)
+			local numT = Instance.new("TextLabel", num)
+			numT.ZIndex = 8; numT.Size = UDim2.fromScale(1,1); numT.BackgroundTransparency = 1
+			numT.Font = Enum.Font.GothamBold; numT.TextSize = 13; numT.TextColor3 = Color3.new(1,1,1)
+			numT.Text = tostring(i)
+
+			-- Nome
+			local nL = Instance.new("TextLabel", card)
+			nL.ZIndex = 7; nL.Size = UDim2.new(0.42, 0, 0, 20); nL.Position = UDim2.fromOffset(50, 10)
+			nL.BackgroundTransparency = 1; nL.Font = Enum.Font.GothamBold; nL.TextSize = 13
+			nL.TextColor3 = TH.Text; nL.TextXAlignment = Enum.TextXAlignment.Left
+			nL.Text = prof.name or ("Perfil " .. i); nL.TextTruncate = Enum.TextTruncate.AtEnd
+
+			-- Data
+			local dL = Instance.new("TextLabel", card)
+			dL.ZIndex = 7; dL.Size = UDim2.new(0.42, 0, 0, 14); dL.Position = UDim2.fromOffset(50, 32)
+			dL.BackgroundTransparency = 1; dL.Font = Enum.Font.Gotham; dL.TextSize = 10
+			dL.TextColor3 = Color3.fromRGB(90, 80, 130); dL.TextXAlignment = Enum.TextXAlignment.Left
+			dL.Text = prof.date or "—"
+
+			-- Botão Carregar
+			local lBtn = Instance.new("TextButton", card)
+			lBtn.ZIndex = 7; lBtn.Size = UDim2.fromOffset(78, 28); lBtn.Position = UDim2.new(1, -194, 0.5, -14)
+			lBtn.BackgroundColor3 = Color3.fromRGB(14, 58, 26); lBtn.BorderSizePixel = 0
+			lBtn.Font = Enum.Font.GothamBold; lBtn.TextSize = 11
+			lBtn.TextColor3 = Color3.fromRGB(95, 225, 135); lBtn.Text = "▶ Carregar"
+			lBtn.AutoButtonColor = false; Corner(lBtn, 8); Stroke(lBtn, Color3.fromRGB(25, 95, 48), 1)
+			lBtn.MouseEnter:Connect(function() Tween(lBtn, 0.1, {BackgroundColor3 = Color3.fromRGB(20, 80, 36)}) end)
+			lBtn.MouseLeave:Connect(function() Tween(lBtn, 0.1, {BackgroundColor3 = Color3.fromRGB(14, 58, 26)}) end)
+			lBtn.MouseButton1Click:Connect(function()
+				Click()
+				local st = prof.state
+				if not st then return end
+				if st.HitboxSize  then State.HitboxSize  = st.HitboxSize  end
+				if st.HitboxAlpha then State.HitboxAlpha = st.HitboxAlpha end
+				if st.PvpPolice  ~= nil then State.PvpPolice  = st.PvpPolice  end
+				if st.PvpCrim    ~= nil then State.PvpCrim    = st.PvpCrim    end
+				if st.PvpPris    ~= nil then State.PvpPris    = st.PvpPris    end
+				if st.IgnoreDead ~= nil then State.IgnoreDead = st.IgnoreDead end
+				if st.IgnoreFF   ~= nil then State.IgnoreFF   = st.IgnoreFF   end
+				if st.EspPolice  ~= nil then State.EspPolice  = st.EspPolice  end
+				if st.EspCrim    ~= nil then State.EspCrim    = st.EspCrim    end
+				if st.EspPris    ~= nil then State.EspPris    = st.EspPris    end
+				if st.EspBox     ~= nil then State.EspBox     = st.EspBox     end
+				if st.EspName    ~= nil then State.EspName    = st.EspName    end
+				if st.EspHp      ~= nil then State.EspHp      = st.EspHp      end
+				if st.EspDist    ~= nil then State.EspDist    = st.EspDist    end
+				if st.RainbowMode ~= nil then State.RainbowMode = st.RainbowMode end
+				if st.KB then
+					KB.Menu.Key   = KcFromName(st.KB.menu)
+					KB.Hitbox.Key = KcFromName(st.KB.hitbox)
+					KB.Esp.Key    = KcFromName(st.KB.esp)
+				end
+				if st.KbTp then
+					for _, v in ipairs(TpList) do
+						KB_TP[v[1]].Key = KcFromName(st.KbTp[v[1]])
+					end
+				end
+				if st.KbArm then
+					for _, v in ipairs(ArmList) do
+						KB_ARM[v[1]].Key = KcFromName(st.KbArm[v[1]])
+					end
+				end
+				ShowToast("Perfil carregado: " .. (prof.name or "?"), "✔", Color3.fromRGB(80, 228, 128))
+			end)
+
+			-- Botão Deletar
+			local dBtn = Instance.new("TextButton", card)
+			dBtn.ZIndex = 7; dBtn.Size = UDim2.fromOffset(78, 28); dBtn.Position = UDim2.new(1, -106, 0.5, -14)
+			dBtn.BackgroundColor3 = Color3.fromRGB(55, 10, 10); dBtn.BorderSizePixel = 0
+			dBtn.Font = Enum.Font.GothamBold; dBtn.TextSize = 11
+			dBtn.TextColor3 = Color3.fromRGB(235, 82, 82); dBtn.Text = "✕ Deletar"
+			dBtn.AutoButtonColor = false; Corner(dBtn, 8); Stroke(dBtn, Color3.fromRGB(105, 22, 22), 1)
+			dBtn.MouseEnter:Connect(function() Tween(dBtn, 0.1, {BackgroundColor3 = Color3.fromRGB(95, 18, 18)}) end)
+			dBtn.MouseLeave:Connect(function() Tween(dBtn, 0.1, {BackgroundColor3 = Color3.fromRGB(55, 10, 10)}) end)
+			local idx = i
+			dBtn.MouseButton1Click:Connect(function()
+				Click()
+				table.remove(ProfilesCache, idx)
+				SaveSet("profiles", ProfilesCache)
+				RebuildSaveList()
+				ShowToast("Perfil deletado.", "🗑", Color3.fromRGB(235, 82, 82))
+			end)
+		end
+	end
+
+	-- Ação do botão salvar
+	saveBtn.MouseButton1Click:Connect(function()
+		Click()
+		if #ProfilesCache >= 12 then
+			ShowToast("Limite de 12 perfis atingido!", "⚠", Color3.fromRGB(255, 180, 40)); return
+		end
+		local name = (nameBox.Text ~= "") and nameBox.Text or ("Perfil " .. (#ProfilesCache + 1))
+		table.insert(ProfilesCache, {
+			name  = name,
+			date  = os.date("%d/%m %H:%M"),
+			state = CollectState(),
+		})
+		SaveSet("profiles", ProfilesCache)
+		nameBox.Text = ""
+		RebuildSaveList()
+		ShowToast("Salvo: " .. name, "💾", Color3.fromRGB(100, 215, 90))
+	end)
+
+	RebuildSaveList()
+end
+
+-- ════════════════════════════════════════════════════════════════
+-- SISTEMA DE TABS
+-- ════════════════════════════════════════════════════════════════
+local ActiveTab = nil
+
+local function SetTab(key)
+	if ActiveTab == key then return end
+	ActiveTab = key
+	for k, p in pairs(PAGES) do p.Visible = (k == key) end
+	local tc = TabColors[key]
+	PageTitle.Text               = TabDefs[({
+		tp=1,armas=2,pvp=3,esp=4,cfg=5,kb=6,saves=7
+	})[key]].Label
+	TabIndicator.BackgroundColor3 = tc and tc.Accent or TH.Accent
+
+	for k, t in pairs(TabBtns) do
+		local c = TabColors[k]
+		if k == key then
+			Tween(t.Btn, 0.15, {BackgroundColor3 = c.BG})
+			Tween(t.Ico, 0.15, {TextColor3      = c.Accent})
+			Tween(t.Lbl, 0.15, {TextColor3      = c.Text})
+			t.Acc.BackgroundColor3 = c.Accent
+			t.Acc.Visible          = true
+			Stroke(t.Btn, c.Accent, 1.5)
+		else
+			Tween(t.Btn, 0.15, {BackgroundColor3 = Color3.fromRGB(14, 11, 26)})
+			Tween(t.Ico, 0.15, {TextColor3      = Color3.fromRGB(60, 46, 108)})
+			Tween(t.Lbl, 0.15, {TextColor3      = Color3.fromRGB(65, 50, 112)})
+			t.Acc.Visible = false
+			Stroke(t.Btn, Color3.fromRGB(20, 15, 40), 1)
+		end
+	end
+end
+
+for k, t in pairs(TabBtns) do
+	t.Btn.MouseButton1Click:Connect(function() Click(); SetTab(k) end)
+end
+SetTab("tp")
+
+-- ════════════════════════════════════════════════════════════════
+-- RESET / FECHAR
+-- ════════════════════════════════════════════════════════════════
+local function ResetAll()
+	-- Hitbox
+	State.HitboxOn = false
+	if HitboxSync then HitboxSync(false) end
+	for plr, d in pairs(State.HitboxData) do
+		if d and d.Part and d.Part.Parent then
+			d.Part.Size        = d.OrigSize
+			d.Part.Transparency = 0
+			d.Part.CanCollide  = true
+		end
+		State.HitboxData[plr] = nil
+	end
+	-- ESP
+	State.EspOn = false
+	if EspSync then EspSync(false) end
+	for _, h in pairs(State.Highlights) do pcall(function() h:Destroy() end) end
+	State.Highlights = {}
+	for plr, bb in pairs(State.Billboards) do
+		pcall(function() if bb then bb:Destroy() end end)
+		State.Billboards[plr] = nil
+	end
+	-- Perf
+	if State.AntiLag then
+		Lighting.GlobalShadows = true
+		if State.AntiLagConn then State.AntiLagConn:Disconnect(); State.AntiLagConn = nil end
+		State.AntiLag = false
+	end
+	if State.NoTex then
+		for v, m in pairs(State.OrigMat) do
+			pcall(function() if v.Parent then v.Material = m end end)
+		end
+		State.OrigMat = {}; State.NoTex = false
+	end
+	for _, c in ipairs(SliderConns) do pcall(function() c:Disconnect() end) end
+	SliderConns = {}
+end
+
+CloseBtn.MouseButton1Click:Connect(function()
+	Click(); ResetAll()
+	Tween(MenuFrame, 0.28, {Size = UDim2.fromOffset(MW, 0), BackgroundTransparency = 1})
+	FloatBtn.Visible = false; HaloA.Visible = false; HaloB.Visible = false
+	task.delay(0.3, function() pcall(function() ScreenGui:Destroy() end) end)
+end)
+
+-- ════════════════════════════════════════════════════════════════
+-- ENGINES DE JOGO
+-- ════════════════════════════════════════════════════════════════
+local function GetTeam(plr)
+	if not plr.Team then return "other" end
+	local n = plr.Team.Name:lower()
+	if n:find("polic") or n:find("guard") or n:find("officer") then return "police"   end
+	if n:find("crim")  or n:find("gang")                       then return "criminal" end
+	if n:find("prison") or n:find("inmate") or n:find("preso") then return "prisoner" end
+	return "other"
+end
+
+local function PvpOk(plr)
+	if plr == LocalPlayer then return false end
+	local c   = plr.Character; if not c then return false end
+	local hrp = c:FindFirstChild("HumanoidRootPart")
+	local hum = c:FindFirstChildOfClass("Humanoid")
+	if not hrp or not hum then return false end
+	local t = GetTeam(plr)
+	if t == "police"   and not State.PvpPolice then return false end
+	if t == "criminal" and not State.PvpCrim   then return false end
+	if t == "prisoner" and not State.PvpPris   then return false end
+	if State.IgnoreDead and hum.Health <= 0                      then return false end
+	if State.IgnoreFF   and c:FindFirstChildOfClass("ForceField") then return false end
+	return true
+end
+
+local function RemoveHB(plr)
+	local d = State.HitboxData[plr]; if not d then return end
+	pcall(function()
+		if d.Part and d.Part.Parent then
+			d.Part.Size        = d.OrigSize
+			d.Part.Transparency = 0
+			d.Part.CanCollide  = true
+		end
+	end)
+	State.HitboxData[plr] = nil
+end
+
+-- Hitbox loop
+RunService.RenderStepped:Connect(function()
+	if not State.HitboxOn then return end
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr == LocalPlayer then continue end
+		if PvpOk(plr) then
+			if not State.HitboxData[plr] then
+				local r = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+				if r then
+					State.HitboxData[plr] = {Part=r, OrigSize=r.Size}
+					r.CanCollide = false
+				end
+			end
+			local d = State.HitboxData[plr]
+			if d and d.Part and d.Part.Parent then
+				d.Part.Size        = d.OrigSize + Vector3.new(State.HitboxSize, State.HitboxSize, State.HitboxSize)
+				d.Part.Transparency = State.HitboxAlpha
+			end
+		else
+			RemoveHB(plr)
+		end
+	end
+end)
+
+-- ESP loop
+local EspColors = {
+	police   = Color3.fromRGB(78,  138, 255),
+	criminal = Color3.fromRGB(255, 78,  78),
+	prisoner = Color3.fromRGB(255, 195, 48),
+	other    = Color3.fromRGB(200, 200, 200),
+}
+
+local function GetOrCreateBB(plr)
+	if State.Billboards[plr] and State.Billboards[plr].Parent then
+		return State.Billboards[plr]
+	end
+	local c   = plr.Character; if not c then return nil end
+	local hrp = c:FindFirstChild("HumanoidRootPart"); if not hrp then return nil end
+
+	local bb = Instance.new("BillboardGui")
+	bb.Name         = "ESPBb_" .. plr.Name
+	bb.Size         = UDim2.fromOffset(145, 52)
+	bb.StudsOffset  = Vector3.new(0, 3.3, 0)
+	bb.AlwaysOnTop  = true
+	bb.Adornee      = hrp
+	bb.Parent       = ScreenGui
+
+	local nL = Instance.new("TextLabel", bb); nL.Name = "N"
+	nL.Size = UDim2.new(1,0,0,21); nL.BackgroundTransparency = 1
+	nL.Font = Enum.Font.GothamBold; nL.TextSize = 13
+	nL.TextStrokeTransparency = 0.35; nL.TextStrokeColor3 = Color3.new(0,0,0)
+	nL.Text = plr.Name
+
+	local hL = Instance.new("TextLabel", bb); hL.Name = "H"
+	hL.Size = UDim2.new(1,0,0,17); hL.Position = UDim2.fromOffset(0,21)
+	hL.BackgroundTransparency = 1; hL.Font = Enum.Font.GothamBold; hL.TextSize = 12
+	hL.TextStrokeTransparency = 0.4; hL.TextStrokeColor3 = Color3.new(0,0,0)
+
+	local dL = Instance.new("TextLabel", bb); dL.Name = "D"
+	dL.Size = UDim2.new(1,0,0,13); dL.Position = UDim2.fromOffset(0,38)
+	dL.BackgroundTransparency = 1; dL.Font = Enum.Font.Gotham; dL.TextSize = 10
+	dL.TextStrokeTransparency = 0.4; dL.TextStrokeColor3 = Color3.new(0,0,0)
+	dL.TextColor3 = Color3.fromRGB(195, 195, 195)
+
+	State.Billboards[plr] = bb
+	return bb
+end
+
+local function DestroyBB(plr)
+	if State.Billboards[plr] then
+		pcall(function() State.Billboards[plr]:Destroy() end)
+		State.Billboards[plr] = nil
+	end
+end
+
+local espT = 0
+RunService.RenderStepped:Connect(function(dt)
+	-- Rainbow mode
+	if State.RainbowMode then
+		State.RainbowTick = (State.RainbowTick + dt * 0.75) % 1
+		local rc = Color3.fromHSV(State.RainbowTick, 0.88, 1)
+		LogoTxt.TextColor3 = rc
+		TabIndicator.BackgroundColor3 = rc
+		Stroke(MenuFrame, rc, 2)
+	end
+
+	-- ESP
+	espT = espT + dt
+	if espT < 0.1 then return end; espT = 0
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr == LocalPlayer then continue end
+		local c   = plr.Character
+		local t   = GetTeam(plr)
+		local ok  = (t=="police" and State.EspPolice)
+			or (t=="criminal" and State.EspCrim)
+			or (t=="prisoner" and State.EspPris)
+			or t=="other"
+
+		if State.EspOn and c and ok then
+			local hum = c:FindFirstChildOfClass("Humanoid")
+			local hrp = c:FindFirstChild("HumanoidRootPart")
+			if hum and hum.Health > 0 and hrp then
+				local col = EspColors[t] or EspColors.other
+				if not State.Highlights[plr] then
+					local hl = Instance.new("Highlight")
+					hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+					hl.Adornee   = c
+					hl.Parent    = ScreenGui
+					State.Highlights[plr] = hl
+				end
+				State.Highlights[plr].OutlineColor       = col
+				State.Highlights[plr].FillColor          = col
+				State.Highlights[plr].FillTransparency   = State.EspBox and 0.62 or 1
+				State.Highlights[plr].OutlineTransparency = State.EspBox and 0    or 1
+
+				local bb = GetOrCreateBB(plr)
+				if bb then
+					local nL = bb:FindFirstChild("N")
+					local hL = bb:FindFirstChild("H")
+					local dL = bb:FindFirstChild("D")
+					if nL then
+						nL.Visible    = State.EspName
+						nL.TextColor3 = col
+						nL.Text       = plr.Name
+					end
+					if hL then
+						hL.Visible = State.EspHp
+						local hp     = math.floor(hum.Health)
+						local maxHp  = math.floor(hum.MaxHealth)
+						local ratio  = hum.Health / math.max(hum.MaxHealth, 1)
+						hL.TextColor3 = Color3.fromRGB(Round(255*(1-ratio)), Round(255*ratio), 0)
+						hL.Text       = "♥ " .. hp .. "/" .. maxHp
+					end
+					if dL then
+						dL.Visible = State.EspDist
+						if State.EspDist and Camera then
+							dL.Text = string.format("%.0fm", (Camera.CFrame.Position - hrp.Position).Magnitude)
+						end
+					end
+				end
+			else
+				if State.Highlights[plr] then State.Highlights[plr]:Destroy(); State.Highlights[plr] = nil end
+				DestroyBB(plr)
+			end
+		else
+			if State.Highlights[plr] then State.Highlights[plr]:Destroy(); State.Highlights[plr] = nil end
+			DestroyBB(plr)
+		end
+	end
+end)
+
+-- ════════════════════════════════════════════════════════════════
+-- PLAYER TRACKING
+-- ════════════════════════════════════════════════════════════════
+local function SetupPlayer(plr)
+	if plr == LocalPlayer then return end
+	plr.CharacterAdded:Connect(function()
+		task.wait(0.2)
+		RemoveHB(plr)
+		if State.Highlights[plr] then State.Highlights[plr]:Destroy(); State.Highlights[plr] = nil end
+		DestroyBB(plr)
+	end)
+end
+
+for _, plr in ipairs(Players:GetPlayers()) do SetupPlayer(plr) end
+Players.PlayerAdded:Connect(SetupPlayer)
+Players.PlayerRemoving:Connect(function(plr)
+	RemoveHB(plr)
+	if State.Highlights[plr] then State.Highlights[plr]:Destroy(); State.Highlights[plr] = nil end
+	DestroyBB(plr)
+end)
+
+-- ════════════════════════════════════════════════════════════════
+-- KEYBIND ENGINE
+-- ════════════════════════════════════════════════════════════════
+UserInputService.InputBegan:Connect(function(i, gp)
+	if gp then return end
+	if i.UserInputType ~= Enum.UserInputType.Keyboard then return end
+	local kc = i.KeyCode
+
+	-- Captura keybind
+	if KbListening then
+		KbListening.Tbl.Key = kc
+		KbListening.Refresh()
+		KbListening = nil
+		Click()
+		return
+	end
+
+	-- Menu toggle
+	if KB.Menu.Key and kc == KB.Menu.Key then
+		if MenuOpen then MinimizeMenu() else OpenMenu() end
+		return
+	end
+
+	-- Hitbox toggle
+	if KB.Hitbox.Key and kc == KB.Hitbox.Key then
+		State.HitboxOn = not State.HitboxOn
+		if HitboxSync then HitboxSync(State.HitboxOn) end
+		if not State.HitboxOn then
+			for plr, d in pairs(State.HitboxData) do
+				if d and d.Part and d.Part.Parent then
+					d.Part.Size = d.OrigSize; d.Part.Transparency = 0; d.Part.CanCollide = true
+				end
+				State.HitboxData[plr] = nil
+			end
+		end
+		ShowToast("Hitbox: " .. (State.HitboxOn and "ON" or "OFF"), "⚡", Color3.fromRGB(255, 130, 130))
+		return
+	end
+
+	-- ESP toggle
+	if KB.Esp.Key and kc == KB.Esp.Key then
+		State.EspOn = not State.EspOn
+		if EspSync then EspSync(State.EspOn) end
+		if not State.EspOn then
+			for _, h in pairs(State.Highlights) do pcall(function() h:Destroy() end) end
+			State.Highlights = {}
+			for plr in pairs(State.Billboards) do DestroyBB(plr) end
+		end
+		ShowToast("ESP: " .. (State.EspOn and "ON" or "OFF"), "👁", Color3.fromRGB(100, 240, 220))
+		return
+	end
+
+	-- TP keybinds
+	for _, info in ipairs(TpList) do
+		local kb = KB_TP[info[1]]
+		if kb.Key and kc == kb.Key then
+			local c = LocalPlayer.Character; if not c then break end
+			local h = c:FindFirstChild("HumanoidRootPart")
+			if h then State.LastPos = h.CFrame; h.CFrame = CFrame.new(info[2]) end
+			ShowToast("TP: " .. info[1], "⬡", TH.Text)
+			return
+		end
+	end
+
+	-- ARM keybinds
+	for _, info in ipairs(ArmList) do
+		local kb = KB_ARM[info[1]]
+		if kb.Key and kc == kb.Key then
+			local c = LocalPlayer.Character; if not c then break end
+			local h = c:FindFirstChild("HumanoidRootPart"); if not h then break end
+			State.LastPos = h.CFrame; h.CFrame = CFrame.new(info[2])
+			task.delay(1, function()
+				local c2 = LocalPlayer.Character; if not c2 then return end
+				local h2 = c2:FindFirstChild("HumanoidRootPart")
+				if h2 and State.LastPos then h2.CFrame = State.LastPos end
+			end)
+			ShowToast("Arma: " .. info[1], "⚔", Color3.fromRGB(255, 190, 115))
+			return
+		end
+	end
+end)
